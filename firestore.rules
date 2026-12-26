@@ -1,0 +1,169 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isAllowedStaffId(id) {
+      return id in ['general_manager', 'executive_manager', 'admin_first', 'admin_second'];
+    }
+
+    function isValidRoleType(r) {
+      return r in ['GENERAL_MANAGER', 'EXECUTIVE_MANAGER', 'ADMIN_FIRST', 'ADMIN_SECOND'];
+    }
+
+    function isValidTxType(t) {
+      return t in ['DEBT', 'PAYMENT', 'REVERSAL_DEBT', 'REVERSAL_PAYMENT'];
+    }
+
+    function isValidStaffAccount(data) {
+      return data.username is string && data.username.size() >= 2 && data.username.size() <= 60 &&
+             data.displayName is string && data.displayName.size() >= 2 && data.displayName.size() <= 60 &&
+             data.roleLabel is string && data.roleLabel.size() >= 2 && data.roleLabel.size() <= 60 &&
+             isValidRoleType(data.roleType) &&
+             data.passcodeSalt is string && data.passcodeSalt.size() >= 16 && data.passcodeSalt.size() <= 128 &&
+             data.passcodeHash is string && data.passcodeHash.size() == 64 &&
+             data.active is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidPerson(data) {
+      return data.name is string && data.name.size() >= 1 && data.name.size() <= 100 &&
+             data.normalizedName is string && data.normalizedName.size() >= 1 && data.normalizedName.size() <= 100 &&
+             data.totalDebt is int && data.totalDebt >= 0 &&
+             data.totalPaid is int && data.totalPaid >= 0 && data.totalPaid <= data.totalDebt &&
+             data.remaining is int && data.remaining == (data.totalDebt - data.totalPaid) &&
+             data.createdByAccountId is string && isAllowedStaffId(data.createdByAccountId) &&
+             data.createdByName is string && data.createdByName.size() >= 1 && data.createdByName.size() <= 60 &&
+             data.createdByRole is string && data.createdByRole.size() >= 1 && data.createdByRole.size() <= 60 &&
+             data.lastActivityAt is timestamp && data.lastActivityAt <= request.time &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidTransaction(data) {
+      return data.receiptNumber is int && data.receiptNumber >= 1 &&
+             data.personId is string && isValidId(data.personId) &&
+             data.personName is string && data.personName.size() >= 1 && data.personName.size() <= 100 &&
+             isValidTxType(data.type) &&
+             data.amount is int && data.amount > 0 &&
+             data.balanceAfter is int && data.balanceAfter >= 0 &&
+             data.totalDebtAfter is int && data.totalDebtAfter >= 0 &&
+             data.totalPaidAfter is int && data.totalPaidAfter >= 0 && data.totalPaidAfter <= data.totalDebtAfter &&
+             data.recordedByAccountId is string && isAllowedStaffId(data.recordedByAccountId) &&
+             data.recordedByName is string && data.recordedByName.size() >= 1 && data.recordedByName.size() <= 60 &&
+             data.recordedByRole is string && data.recordedByRole.size() >= 1 && data.recordedByRole.size() <= 60 &&
+             data.printCount is int && data.printCount >= 0 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             (!('reversedTxId' in data) || (data.reversedTxId is string && isValidId(data.reversedTxId))) &&
+             (!('reversalReason' in data) || (data.reversalReason is string && data.reversalReason.size() >= 1 && data.reversalReason.size() <= 200)) &&
+             (!('lastPrintedAt' in data) || (data.lastPrintedAt is timestamp && data.lastPrintedAt <= request.time));
+    }
+
+    match /staff_accounts/{accountId} {
+      allow get, list: if true;
+
+      allow create: if isAllowedStaffId(accountId) &&
+                       incoming().keys().hasAll(['username', 'displayName', 'roleLabel', 'roleType', 'passcodeSalt', 'passcodeHash', 'active', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['username', 'displayName', 'roleLabel', 'roleType', 'passcodeSalt', 'passcodeHash', 'active', 'createdAt', 'updatedAt']) &&
+                       isValidStaffAccount(incoming());
+
+      allow update: if isAllowedStaffId(accountId) &&
+                       incoming().roleType == existing().roleType &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidStaffAccount(incoming()) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['username', 'displayName', 'roleLabel', 'passcodeSalt', 'passcodeHash', 'active', 'updatedAt']);
+
+      allow delete: if false;
+    }
+
+    match /people/{personId} {
+      allow get, list: if true;
+
+      allow create: if isValidId(personId) &&
+                       incoming().keys().hasAll(['name', 'normalizedName', 'totalDebt', 'totalPaid', 'remaining', 'lastActivityAt', 'createdAt', 'createdByAccountId', 'createdByName', 'createdByRole', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['name', 'normalizedName', 'totalDebt', 'totalPaid', 'remaining', 'lastActivityAt', 'createdAt', 'createdByAccountId', 'createdByName', 'createdByRole', 'updatedAt']) &&
+                       isValidPerson(incoming());
+
+      allow update: if isValidId(personId) &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().createdByAccountId == existing().createdByAccountId &&
+                       incoming().createdByName == existing().createdByName &&
+                       incoming().createdByRole == existing().createdByRole &&
+                       isValidPerson(incoming()) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['totalDebt', 'totalPaid', 'remaining', 'lastActivityAt', 'updatedAt']);
+
+      allow delete: if false;
+    }
+
+    match /transactions/{txId} {
+      allow get, list: if true;
+
+      allow create: if isValidId(txId) &&
+                       incoming().keys().hasAll(['receiptNumber', 'personId', 'personName', 'type', 'amount', 'balanceAfter', 'totalDebtAfter', 'totalPaidAfter', 'recordedByAccountId', 'recordedByName', 'recordedByRole', 'printCount', 'createdAt']) &&
+                       incoming().keys().hasOnly(['receiptNumber', 'personId', 'personName', 'type', 'amount', 'balanceAfter', 'totalDebtAfter', 'totalPaidAfter', 'recordedByAccountId', 'recordedByName', 'recordedByRole', 'reversedTxId', 'reversalReason', 'printCount', 'createdAt', 'lastPrintedAt']) &&
+                       incoming().printCount == 0 &&
+                       isValidTransaction(incoming()) &&
+                       existsAfter(/databases/$(database)/documents/people/$(incoming().personId));
+
+      // Audit-proof immutability: only printCount (+1) and lastPrintedAt may update; amounts/person/creator never change
+      allow update: if isValidId(txId) &&
+                       isValidTransaction(incoming()) &&
+                       incoming().receiptNumber == existing().receiptNumber &&
+                       incoming().personId == existing().personId &&
+                       incoming().personName == existing().personName &&
+                       incoming().type == existing().type &&
+                       incoming().amount == existing().amount &&
+                       incoming().balanceAfter == existing().balanceAfter &&
+                       incoming().totalDebtAfter == existing().totalDebtAfter &&
+                       incoming().totalPaidAfter == existing().totalPaidAfter &&
+                       incoming().recordedByAccountId == existing().recordedByAccountId &&
+                       incoming().recordedByName == existing().recordedByName &&
+                       incoming().recordedByRole == existing().recordedByRole &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().printCount == existing().printCount + 1 &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['printCount', 'lastPrintedAt']);
+
+      allow delete: if false;
+    }
+
+    match /counters/{counterId} {
+      allow get: if counterId == 'receipt_seq';
+      allow list: if false;
+
+      allow create: if counterId == 'receipt_seq' &&
+                       incoming().keys().hasAll(['nextNumber', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['nextNumber', 'updatedAt']) &&
+                       incoming().nextNumber is int &&
+                       incoming().nextNumber >= 1 &&
+                       incoming().updatedAt is timestamp &&
+                       incoming().updatedAt <= request.time;
+
+      allow update: if counterId == 'receipt_seq' &&
+                       incoming().keys().hasAll(['nextNumber', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['nextNumber', 'updatedAt']) &&
+                       incoming().nextNumber is int &&
+                       incoming().nextNumber == existing().nextNumber + 1 &&
+                       incoming().updatedAt is timestamp &&
+                       incoming().updatedAt <= request.time;
+
+      allow delete: if false;
+    }
+  }
+}

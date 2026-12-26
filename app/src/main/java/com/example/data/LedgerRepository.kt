@@ -1,0 +1,618 @@
+package com.example.data
+
+import android.content.Context
+import com.example.R
+import com.example.model.LedgerTransaction
+import com.example.model.Person
+import com.example.model.StaffAccount
+import com.example.model.StaffRoleType
+import com.example.model.TransactionType
+import com.example.util.ArabicFormatters
+import com.example.util.PasscodeHasher
+import com.google.firebase.Timestamp
+import com.google.firebase.firestore.DocumentSnapshot
+import com.google.firebase.firestore.FieldValue
+import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.FirebaseFirestoreException
+import com.google.firebase.firestore.Query
+import com.google.firebase.firestore.snapshots
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.tasks.await
+import java.util.UUID
+
+class LedgerRepository(private val db: FirebaseFirestore) {
+
+    constructor(context: Context) : this(
+        FirebaseFirestore.getInstance(
+            context.applicationContext.getString(R.string.firestore_database_id)
+        )
+    )
+
+    private val staffCollection = db.collection("staff_accounts")
+    private val peopleCollection = db.collection("people")
+    private val transactionsCollection = db.collection("transactions")
+    private val counterDoc = db.collection("counters").document("receipt_seq")
+
+    fun observeStaffAccounts(): Flow<List<StaffAccount>> =
+        staffCollection.snapshots()
+            .map { snapshot ->
+                snapshot.toObjects(
+                    StaffAccount::class.java,
+                    DocumentSnapshot.ServerTimestampBehavior.ESTIMATE
+                ).sortedBy { account ->
+                    StaffRoleType.entries.indexOf(account.resolvedRole())
+                }
+            }
+            .catch { error ->
+                val firestoreError = generateSequence(error) { it.cause }
+                    .filterIsInstance<FirebaseFirestoreException>()
+                    .firstOrNull()
+                if (firestoreError == null && error is CancellationException) throw error
+                handleFirestoreError(firestoreError ?: error, OperationType.LIST, "staff_accounts")
+                throw error
+            }
+
+    fun observePeople(): Flow<List<Person>> =
+        peopleCollection
+            .orderBy("lastActivityAt", Query.Direction.DESCENDING)
+            .snapshots()
+            .map { snapshot ->
+                snapshot.toObjects(
+                    Person::class.java,
+                    DocumentSnapshot.ServerTimestampBehavior.ESTIMATE
+                )
+            }
+            .catch { error ->
+                val firestoreError = generateSequence(error) { it.cause }
+                    .filterIsInstance<FirebaseFirestoreException>()
+                    .firstOrNull()
+                if (firestoreError == null && error is CancellationException) throw error
+                handleFirestoreError(firestoreError ?: error, OperationType.LIST, "people")
+                throw error
+            }
+
+    fun observeTransactions(): Flow<List<LedgerTransaction>> =
+        transactionsCollection
+            .orderBy("receiptNumber", Query.Direction.DESCENDING)
+            .snapshots()
+            .map { snapshot ->
+                snapshot.toObjects(
+                    LedgerTransaction::class.java,
+                    DocumentSnapshot.ServerTimestampBehavior.ESTIMATE
+                )
+            }
+            .catch { error ->
+                val firestoreError = generateSequence(error) { it.cause }
+                    .filterIsInstance<FirebaseFirestoreException>()
+                    .firstOrNull()
+                if (firestoreError == null && error is CancellationException) throw error
+                handleFirestoreError(firestoreError ?: error, OperationType.LIST, "transactions")
+                throw error
+            }
+
+    /**
+     * One-time initialization of the 4 fixed operator accounts using user-chosen passcodes.
+     */
+    suspend fun initializeStaffAccounts(passcodesByRole: Map<StaffRoleType, String>): Result<Unit> =
+        try {
+            val existing = staffCollection.get().await()
+            if (!existing.isEmpty) {
+                return Result.failure(IllegalStateException("تم تفعيل الحسابات مسبقاً"))
+            }
+            val batch = db.batch()
+            for (role in StaffRoleType.entries) {
+                val rawPasscode = passcodesByRole[role]?.trim().orEmpty()
+                require(rawPasscode.length >= 4) {
+                    "يجب أن يكون رمز ${role.defaultRoleLabel} 4 أحرف أو أرقام على الأقل"
+                }
+                val salt = PasscodeHasher.generateSaltHex()
+                val hash = PasscodeHasher.hashPasscode(salt, rawPasscode)
+                val payload = mapOf(
+                    "username" to role.defaultUsername,
+                    "displayName" to role.defaultDisplayName,
+                    "roleLabel" to role.defaultRoleLabel,
+                    "roleType" to role.name,
+                    "passcodeSalt" to salt,
+                    "passcodeHash" to hash,
+                    "active" to true,
+                    "createdAt" to FieldValue.serverTimestamp(),
+                    "updatedAt" to FieldValue.serverTimestamp(),
+                )
+                batch.set(staffCollection.document(role.docId), payload)
+            }
+            batch.commit().await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.CREATE, "staff_accounts")
+            Result.failure(e)
+        }
+
+    suspend fun authenticate(usernameInput: String, passcodeInput: String): Result<StaffAccount> =
+        try {
+            val cleanedUser = usernameInput.trim()
+            val cleanedPass = passcodeInput.trim()
+            require(cleanedUser.isNotBlank() && cleanedPass.isNotBlank()) {
+                "يرجى إدخال اسم المستخدم والرمز"
+            }
+
+            val snapshot = staffCollection.get().await()
+            val accounts = snapshot.toObjects(
+                StaffAccount::class.java,
+                DocumentSnapshot.ServerTimestampBehavior.ESTIMATE
+            )
+            if (accounts.isEmpty()) {
+                return Result.failure(IllegalStateException("الحسابات غير مفعلة بعد"))
+            }
+
+            val normalizedInput = ArabicFormatters.normalizeArabicName(cleanedUser)
+            val matched = accounts.firstOrNull { account ->
+                ArabicFormatters.normalizeArabicName(account.username) == normalizedInput ||
+                    ArabicFormatters.normalizeArabicName(account.displayName) == normalizedInput
+            } ?: return Result.failure(IllegalArgumentException("اسم المستخدم أو الرمز غير صحيح"))
+
+            if (!matched.active) {
+                return Result.failure(IllegalStateException("هذا الحساب معطّل من قبل الإدارة"))
+            }
+
+            val ok = PasscodeHasher.verifyPasscode(
+                saltHex = matched.passcodeSalt,
+                passcode = cleanedPass,
+                expectedHashHex = matched.passcodeHash
+            )
+            if (!ok) {
+                return Result.failure(IllegalArgumentException("اسم المستخدم أو الرمز غير صحيح"))
+            }
+            Result.success(matched)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.GET, "staff_accounts")
+            Result.failure(e)
+        }
+
+    suspend fun updateStaffAccount(
+        operator: StaffAccount,
+        targetAccount: StaffAccount,
+        newUsername: String,
+        newDisplayName: String,
+        newPasscode: String?,
+        active: Boolean,
+    ): Result<Unit> =
+        try {
+            check(operator.canManageAccounts()) { "ليست لديك صلاحية إدارة الحسابات" }
+            val usernameTrimmed = newUsername.trim()
+            val displayTrimmed = newDisplayName.trim()
+            require(usernameTrimmed.length in 2..60) { "اسم المستخدم يجب أن يكون بين 2 و 60 حرفاً" }
+            require(displayTrimmed.length in 2..60) { "الاسم الظاهر يجب أن يكون بين 2 و 60 حرفاً" }
+
+            val updates = mutableMapOf<String, Any>(
+                "username" to usernameTrimmed,
+                "displayName" to displayTrimmed,
+                "active" to active,
+                "updatedAt" to FieldValue.serverTimestamp(),
+            )
+            val passTrimmed = newPasscode?.trim().orEmpty()
+            if (passTrimmed.isNotEmpty()) {
+                require(passTrimmed.length >= 4) { "الرمز الجديد يجب أن لا يقل عن 4 خانات" }
+                val newSalt = PasscodeHasher.generateSaltHex()
+                val newHash = PasscodeHasher.hashPasscode(newSalt, passTrimmed)
+                updates["passcodeSalt"] = newSalt
+                updates["passcodeHash"] = newHash
+            }
+
+            staffCollection.document(targetAccount.id).update(updates).await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.UPDATE, "staff_accounts/${targetAccount.id}", operator.id)
+            Result.failure(e)
+        }
+
+    suspend fun addDebt(
+        personName: String,
+        amount: Long,
+        operator: StaffAccount,
+    ): Result<LedgerTransaction> =
+        try {
+            val cleanedName = personName.trim().replace(Regex("\\s+"), " ")
+            require(cleanedName.length in 1..100) { "يرجى إدخال اسم الشخص بشكل صحيح" }
+            require(amount > 0L) { "يجب أن يكون مبلغ الدين أكبر من صفر" }
+
+            val normalized = ArabicFormatters.normalizeArabicName(cleanedName)
+            // Check if a person with this normalized name already exists
+            val existingMatch = peopleCollection
+                .whereEqualTo("normalizedName", normalized)
+                .limit(1)
+                .get()
+                .await()
+                .documents
+                .firstOrNull()
+
+            val personDocRef = if (existingMatch != null) {
+                existingMatch.reference
+            } else {
+                val safePersonId = "p_${UUID.randomUUID().toString().replace("-", "").take(16)}"
+                peopleCollection.document(safePersonId)
+            }
+            val txId = "tx_${UUID.randomUUID().toString().replace("-", "").take(18)}"
+            val txDocRef = transactionsCollection.document(txId)
+
+            val createdTx = db.runTransaction { transaction ->
+                val counterSnap = transaction.get(counterDoc)
+                val receiptNum = (counterSnap.getLong("nextNumber") ?: 1L).coerceAtLeast(1L)
+
+                val personSnap = transaction.get(personDocRef)
+                val currentDebt = personSnap.getLong("totalDebt") ?: 0L
+                val currentPaid = personSnap.getLong("totalPaid") ?: 0L
+                val resolvedPersonName = personSnap.getString("name") ?: cleanedName
+
+                val newTotalDebt = currentDebt + amount
+                val newRemaining = newTotalDebt - currentPaid
+
+                if (!counterSnap.exists()) {
+                    transaction.set(
+                        counterDoc,
+                        mapOf(
+                            "nextNumber" to receiptNum + 1L,
+                            "updatedAt" to FieldValue.serverTimestamp(),
+                        )
+                    )
+                } else {
+                    transaction.update(
+                        counterDoc,
+                        mapOf(
+                            "nextNumber" to receiptNum + 1L,
+                            "updatedAt" to FieldValue.serverTimestamp(),
+                        )
+                    )
+                }
+
+                if (!personSnap.exists()) {
+                    transaction.set(
+                        personDocRef,
+                        mapOf(
+                            "name" to resolvedPersonName,
+                            "normalizedName" to normalized,
+                            "totalDebt" to newTotalDebt,
+                            "totalPaid" to currentPaid,
+                            "remaining" to newRemaining,
+                            "lastActivityAt" to FieldValue.serverTimestamp(),
+                            "createdAt" to FieldValue.serverTimestamp(),
+                            "createdByAccountId" to operator.id,
+                            "createdByName" to operator.displayName,
+                            "createdByRole" to operator.roleLabel,
+                            "updatedAt" to FieldValue.serverTimestamp(),
+                        )
+                    )
+                } else {
+                    transaction.update(
+                        personDocRef,
+                        mapOf(
+                            "totalDebt" to newTotalDebt,
+                            "totalPaid" to currentPaid,
+                            "remaining" to newRemaining,
+                            "lastActivityAt" to FieldValue.serverTimestamp(),
+                            "updatedAt" to FieldValue.serverTimestamp(),
+                        )
+                    )
+                }
+
+                val txPayload = mapOf(
+                    "receiptNumber" to receiptNum,
+                    "personId" to personDocRef.id,
+                    "personName" to resolvedPersonName,
+                    "type" to TransactionType.DEBT.name,
+                    "amount" to amount,
+                    "balanceAfter" to newRemaining,
+                    "totalDebtAfter" to newTotalDebt,
+                    "totalPaidAfter" to currentPaid,
+                    "recordedByAccountId" to operator.id,
+                    "recordedByName" to operator.displayName,
+                    "recordedByRole" to operator.roleLabel,
+                    "printCount" to 0L,
+                    "createdAt" to FieldValue.serverTimestamp(),
+                )
+                transaction.set(txDocRef, txPayload)
+
+                LedgerTransaction(
+                    id = txId,
+                    receiptNumber = receiptNum,
+                    personId = personDocRef.id,
+                    personName = resolvedPersonName,
+                    type = TransactionType.DEBT.name,
+                    amount = amount,
+                    balanceAfter = newRemaining,
+                    totalDebtAfter = newTotalDebt,
+                    totalPaidAfter = currentPaid,
+                    recordedByAccountId = operator.id,
+                    recordedByName = operator.displayName,
+                    recordedByRole = operator.roleLabel,
+                    printCount = 0L,
+                    createdAt = Timestamp.now(),
+                )
+            }.await()
+
+            Result.success(createdTx)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.WRITE, "transactions", operator.id)
+            Result.failure(e)
+        }
+
+    suspend fun recordPayment(
+        personId: String,
+        amount: Long,
+        operator: StaffAccount,
+    ): Result<LedgerTransaction> =
+        try {
+            require(personId.isNotBlank()) { "يرجى اختيار الشخص أولاً" }
+            require(amount > 0L) { "يجب أن يكون مبلغ التسديد أكبر من صفر" }
+
+            val personDocRef = peopleCollection.document(personId)
+            val txId = "tx_${UUID.randomUUID().toString().replace("-", "").take(18)}"
+            val txDocRef = transactionsCollection.document(txId)
+
+            val createdTx = db.runTransaction { transaction ->
+                val counterSnap = transaction.get(counterDoc)
+                val receiptNum = (counterSnap.getLong("nextNumber") ?: 1L).coerceAtLeast(1L)
+
+                val personSnap = transaction.get(personDocRef)
+                if (!personSnap.exists()) {
+                    throw IllegalStateException("الشخص غير موجود في السجل")
+                }
+
+                val personName = personSnap.getString("name") ?: ""
+                val currentDebt = personSnap.getLong("totalDebt") ?: 0L
+                val currentPaid = personSnap.getLong("totalPaid") ?: 0L
+                val remaining = currentDebt - currentPaid
+
+                if (remaining <= 0L) {
+                    throw IllegalArgumentException("هذا الشخص مسدّد بالكامل ولا يوجد عليه باقٍ")
+                }
+                if (amount > remaining) {
+                    throw IllegalArgumentException(
+                        "لا يسمح أن يتجاوز مبلغ التسديد المتبقي (${ArabicFormatters.formatIqd(remaining)})"
+                    )
+                }
+
+                val newTotalPaid = currentPaid + amount
+                val newRemaining = currentDebt - newTotalPaid
+
+                if (!counterSnap.exists()) {
+                    transaction.set(
+                        counterDoc,
+                        mapOf(
+                            "nextNumber" to receiptNum + 1L,
+                            "updatedAt" to FieldValue.serverTimestamp(),
+                        )
+                    )
+                } else {
+                    transaction.update(
+                        counterDoc,
+                        mapOf(
+                            "nextNumber" to receiptNum + 1L,
+                            "updatedAt" to FieldValue.serverTimestamp(),
+                        )
+                    )
+                }
+
+                transaction.update(
+                    personDocRef,
+                    mapOf(
+                        "totalDebt" to currentDebt,
+                        "totalPaid" to newTotalPaid,
+                        "remaining" to newRemaining,
+                        "lastActivityAt" to FieldValue.serverTimestamp(),
+                        "updatedAt" to FieldValue.serverTimestamp(),
+                    )
+                )
+
+                val txPayload = mapOf(
+                    "receiptNumber" to receiptNum,
+                    "personId" to personId,
+                    "personName" to personName,
+                    "type" to TransactionType.PAYMENT.name,
+                    "amount" to amount,
+                    "balanceAfter" to newRemaining,
+                    "totalDebtAfter" to currentDebt,
+                    "totalPaidAfter" to newTotalPaid,
+                    "recordedByAccountId" to operator.id,
+                    "recordedByName" to operator.displayName,
+                    "recordedByRole" to operator.roleLabel,
+                    "printCount" to 0L,
+                    "createdAt" to FieldValue.serverTimestamp(),
+                )
+                transaction.set(txDocRef, txPayload)
+
+                LedgerTransaction(
+                    id = txId,
+                    receiptNumber = receiptNum,
+                    personId = personId,
+                    personName = personName,
+                    type = TransactionType.PAYMENT.name,
+                    amount = amount,
+                    balanceAfter = newRemaining,
+                    totalDebtAfter = currentDebt,
+                    totalPaidAfter = newTotalPaid,
+                    recordedByAccountId = operator.id,
+                    recordedByName = operator.displayName,
+                    recordedByRole = operator.roleLabel,
+                    printCount = 0L,
+                    createdAt = Timestamp.now(),
+                )
+            }.await()
+
+            Result.success(createdTx)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.WRITE, "transactions", operator.id)
+            Result.failure(e)
+        }
+
+    /**
+     * Audit-safe correction: creates a brand-new reversal transaction without deleting or altering the original entry.
+     */
+    suspend fun recordReversal(
+        originalTx: LedgerTransaction,
+        reason: String,
+        operator: StaffAccount,
+    ): Result<LedgerTransaction> =
+        try {
+            check(operator.canReverseTransactions()) { "عملية التصحيح العكسي متاحة للإدارة العليا فقط" }
+            val cleanedReason = reason.trim()
+            require(cleanedReason.length in 3..200) { "يرجى كتابة سبب التصحيح (3 إلى 200 حرف)" }
+            val origType = originalTx.resolvedType()
+            require(origType == TransactionType.DEBT || origType == TransactionType.PAYMENT) {
+                "لا يمكن عكس عملية تصحيح سابقة"
+            }
+
+            // Prevent double-reversing the same transaction
+            val existingReversals = transactionsCollection
+                .whereEqualTo("reversedTxId", originalTx.id)
+                .limit(1)
+                .get()
+                .await()
+            if (!existingReversals.isEmpty) {
+                return Result.failure(IllegalStateException("تم تنفيذ تصحيح عكسي لهذه العملية مسبقاً"))
+            }
+
+            val personDocRef = peopleCollection.document(originalTx.personId)
+            val txId = "tx_${UUID.randomUUID().toString().replace("-", "").take(18)}"
+            val txDocRef = transactionsCollection.document(txId)
+
+            val createdTx = db.runTransaction { transaction ->
+                val counterSnap = transaction.get(counterDoc)
+                val receiptNum = (counterSnap.getLong("nextNumber") ?: 1L).coerceAtLeast(1L)
+
+                val personSnap = transaction.get(personDocRef)
+                if (!personSnap.exists()) {
+                    throw IllegalStateException("الشخص غير موجود")
+                }
+
+                val currentDebt = personSnap.getLong("totalDebt") ?: 0L
+                val currentPaid = personSnap.getLong("totalPaid") ?: 0L
+
+                val reversalType: TransactionType
+                val newDebt: Long
+                val newPaid: Long
+
+                if (origType == TransactionType.DEBT) {
+                    reversalType = TransactionType.REVERSAL_DEBT
+                    newDebt = currentDebt - originalTx.amount
+                    newPaid = currentPaid
+                    if (newDebt < newPaid) {
+                        throw IllegalStateException(
+                            "لا يمكن عكس هذا الدين لأن مجموع التسديدات (${ArabicFormatters.formatIqd(newPaid)}) سيتجاوز الدين المتبقي"
+                        )
+                    }
+                } else {
+                    reversalType = TransactionType.REVERSAL_PAYMENT
+                    newDebt = currentDebt
+                    newPaid = (currentPaid - originalTx.amount).coerceAtLeast(0L)
+                }
+
+                val newRemaining = newDebt - newPaid
+
+                if (!counterSnap.exists()) {
+                    transaction.set(
+                        counterDoc,
+                        mapOf(
+                            "nextNumber" to receiptNum + 1L,
+                            "updatedAt" to FieldValue.serverTimestamp(),
+                        )
+                    )
+                } else {
+                    transaction.update(
+                        counterDoc,
+                        mapOf(
+                            "nextNumber" to receiptNum + 1L,
+                            "updatedAt" to FieldValue.serverTimestamp(),
+                        )
+                    )
+                }
+
+                transaction.update(
+                    personDocRef,
+                    mapOf(
+                        "totalDebt" to newDebt,
+                        "totalPaid" to newPaid,
+                        "remaining" to newRemaining,
+                        "lastActivityAt" to FieldValue.serverTimestamp(),
+                        "updatedAt" to FieldValue.serverTimestamp(),
+                    )
+                )
+
+                val txPayload = mapOf(
+                    "receiptNumber" to receiptNum,
+                    "personId" to originalTx.personId,
+                    "personName" to originalTx.personName,
+                    "type" to reversalType.name,
+                    "amount" to originalTx.amount,
+                    "balanceAfter" to newRemaining,
+                    "totalDebtAfter" to newDebt,
+                    "totalPaidAfter" to newPaid,
+                    "recordedByAccountId" to operator.id,
+                    "recordedByName" to operator.displayName,
+                    "recordedByRole" to operator.roleLabel,
+                    "reversedTxId" to originalTx.id,
+                    "reversalReason" to cleanedReason,
+                    "printCount" to 0L,
+                    "createdAt" to FieldValue.serverTimestamp(),
+                ).filterValues { it != null } as Map<String, Any>
+
+                transaction.set(txDocRef, txPayload)
+
+                LedgerTransaction(
+                    id = txId,
+                    receiptNumber = receiptNum,
+                    personId = originalTx.personId,
+                    personName = originalTx.personName,
+                    type = reversalType.name,
+                    amount = originalTx.amount,
+                    balanceAfter = newRemaining,
+                    totalDebtAfter = newDebt,
+                    totalPaidAfter = newPaid,
+                    recordedByAccountId = operator.id,
+                    recordedByName = operator.displayName,
+                    recordedByRole = operator.roleLabel,
+                    reversedTxId = originalTx.id,
+                    reversalReason = cleanedReason,
+                    printCount = 0L,
+                    createdAt = Timestamp.now(),
+                )
+            }.await()
+
+            Result.success(createdTx)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.WRITE, "transactions", operator.id)
+            Result.failure(e)
+        }
+
+    suspend fun markReceiptPrinted(txId: String, operatorId: String): Result<Unit> =
+        try {
+            require(txId.isNotBlank()) { "معرف الوصل مطلوب" }
+            val docRef = transactionsCollection.document(txId)
+            docRef.update(
+                mapOf(
+                    "printCount" to FieldValue.increment(1L),
+                    "lastPrintedAt" to FieldValue.serverTimestamp(),
+                )
+            ).await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.UPDATE, "transactions/$txId", operatorId)
+            Result.failure(e)
+        }
+}

@@ -1,0 +1,28 @@
+<resources>
+    <string name="app_name">برنامج الديون</string>
+    <string name="app_subtitle">إدارة الديون بكل سهولة وتنظيم</string>
+    <string name="currency_iqd">د.ع</string>
+    <string name="login_title">تسجيل الدخول</string>
+    <string name="username_label">اسم المستخدم</string>
+    <string name="username_hint">أدخل اسم المستخدم</string>
+    <string name="passcode_label">الرمز</string>
+    <string name="passcode_hint">أدخل الرمز</string>
+    <string name="data_saved_safely">بياناتك محفوظة بأمان</string>
+    <string name="app_version_label">الإصدار 1.0.0</string>
+    <string name="nav_home">الرئيسية</string>
+    <string name="nav_people">الأشخاص</string>
+    <string name="nav_audit">السجلات</string>
+    <string name="nav_settings">الإعدادات</string>
+    <string name="total_debts">مجموع الديون</string>
+    <string name="total_paid">المسدد</string>
+    <string name="total_remaining">الباقي</string>
+    <string name="search_person_hint">ابحث باسم الشخص</string>
+    <string name="people_list">قائمة الأشخاص</string>
+    <string name="add_new_debt">إضافة دين جديد</string>
+    <string name="record_payment">تسجيل تسديد</string>
+    <string name="print_statement">طباعة كشف حساب</string>
+    <string name="print_receipt">طباعة الوصل</string>
+    <string name="duplicate_copy">نسخة ثانية</string>
+    <string name="export_backup">تصدير نسخة احتياطية</string>
+    <string name="logout">تسجيل الخروج</string>
+</resources>

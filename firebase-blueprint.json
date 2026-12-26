@@ -1,0 +1,98 @@
+{
+  "entities": {
+    "StaffAccount": {
+      "title": "StaffAccount",
+      "description": "One of the four authorized operator accounts (General Manager, Executive Manager, First Admin, Second Admin) with salted SHA-256 passcode hash.",
+      "type": "object",
+      "properties": {
+        "username": { "type": "string", "description": "Login username (2-60 chars)" },
+        "displayName": { "type": "string", "description": "Display name shown in app bar and receipts" },
+        "roleLabel": { "type": "string", "description": "Arabic role title" },
+        "roleType": {
+          "type": "string",
+          "enum": ["GENERAL_MANAGER", "EXECUTIVE_MANAGER", "ADMIN_FIRST", "ADMIN_SECOND"]
+        },
+        "passcodeSalt": { "type": "string", "description": "Hex random salt for passcode hashing" },
+        "passcodeHash": { "type": "string", "description": "64-char SHA-256 hex digest" },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": ["username", "displayName", "roleLabel", "roleType", "passcodeSalt", "passcodeHash", "active", "createdAt", "updatedAt"]
+    },
+    "Person": {
+      "title": "Person",
+      "description": "A debtor record tracking cumulative Iraqi Dinar debt, cumulative payments, and remaining balance.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "normalizedName": { "type": "string" },
+        "totalDebt": { "type": "integer" },
+        "totalPaid": { "type": "integer" },
+        "remaining": { "type": "integer" },
+        "lastActivityAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "createdByAccountId": { "type": "string" },
+        "createdByName": { "type": "string" },
+        "createdByRole": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "normalizedName", "totalDebt", "totalPaid", "remaining", "lastActivityAt", "createdAt", "createdByAccountId", "createdByName", "createdByRole", "updatedAt"]
+    },
+    "LedgerTransaction": {
+      "title": "LedgerTransaction",
+      "description": "Immutable append-only audit entry for a debt, payment, or reversal correction with sequential receipt number.",
+      "type": "object",
+      "properties": {
+        "receiptNumber": { "type": "integer" },
+        "personId": { "type": "string" },
+        "personName": { "type": "string" },
+        "type": {
+          "type": "string",
+          "enum": ["DEBT", "PAYMENT", "REVERSAL_DEBT", "REVERSAL_PAYMENT"]
+        },
+        "amount": { "type": "integer" },
+        "balanceAfter": { "type": "integer" },
+        "totalDebtAfter": { "type": "integer" },
+        "totalPaidAfter": { "type": "integer" },
+        "recordedByAccountId": { "type": "string" },
+        "recordedByName": { "type": "string" },
+        "recordedByRole": { "type": "string" },
+        "reversedTxId": { "type": "string" },
+        "reversalReason": { "type": "string" },
+        "printCount": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "lastPrintedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["receiptNumber", "personId", "personName", "type", "amount", "balanceAfter", "totalDebtAfter", "totalPaidAfter", "recordedByAccountId", "recordedByName", "recordedByRole", "printCount", "createdAt"]
+    },
+    "ReceiptCounter": {
+      "title": "ReceiptCounter",
+      "description": "Sequential receipt counter document at /counters/receipt_seq.",
+      "type": "object",
+      "properties": {
+        "nextNumber": { "type": "integer" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["nextNumber", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/staff_accounts/{accountId}": {
+      "schema": { "$ref": "#/entities/StaffAccount" },
+      "description": "Fixed 4 authorized operator accounts."
+    },
+    "/people/{personId}": {
+      "schema": { "$ref": "#/entities/Person" },
+      "description": "Debtors and their live cumulative balances."
+    },
+    "/transactions/{txId}": {
+      "schema": { "$ref": "#/entities/LedgerTransaction" },
+      "description": "Immutable append-only audit log of all debts, payments, and reversal entries."
+    },
+    "/counters/{counterId}": {
+      "schema": { "$ref": "#/entities/ReceiptCounter" },
+      "description": "Atomic sequential receipt numbering counter."
+    }
+  }
+}
