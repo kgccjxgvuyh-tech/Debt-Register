@@ -1,15 +1,32 @@
 package com.example
 
+import android.media.AudioManager
+import android.media.ToneGenerator
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Group
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.ReceiptLong
@@ -18,7 +35,10 @@ import androidx.compose.material.icons.outlined.Group
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.ReceiptLong
 import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -35,8 +55,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -44,6 +66,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.example.data.LedgerRepository
+import com.example.model.LedgerNotification
 import com.example.model.LedgerTransaction
 import com.example.model.Person
 import com.example.model.StaffAccount
@@ -57,19 +80,24 @@ import com.example.ui.components.ReversalDialog
 import com.example.ui.components.UserTopHeaderBar
 import com.example.ui.screens.AccountManagementScreen
 import com.example.ui.screens.AuditLogScreen
+import com.example.ui.screens.BackupTableScreen
 import com.example.ui.screens.HomeScreen
 import com.example.ui.screens.LoginScreen
+import com.example.ui.screens.NotificationsScreen
 import com.example.ui.screens.PeopleDirectoryScreen
 import com.example.ui.screens.PersonDetailScreen
 import com.example.ui.screens.SettingsAndAccountsScreen
+import com.example.ui.screens.notificationStyleFor
 import com.example.ui.theme.BackgroundLight
 import com.example.ui.theme.DebtLedgerTheme
 import com.example.ui.theme.EmeraldDeep
 import com.example.ui.theme.EmeraldPrimary
 import com.example.ui.theme.EmeraldSoft
 import com.example.ui.theme.SurfacePure
+import com.example.ui.theme.TextPrimary
 import com.example.ui.theme.TextSecondary
 import com.google.firebase.firestore.FirebaseFirestore
+import kotlinx.coroutines.delay
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -146,9 +174,15 @@ private fun AuthenticatedWorkspace(
     val peopleState by viewModel.peopleState.collectAsStateWithLifecycle()
     val transactionsState by viewModel.transactionsState.collectAsStateWithLifecycle()
     val staffAccountsState by viewModel.staffAccountsState.collectAsStateWithLifecycle()
+    val notificationsState by viewModel.notificationsState.collectAsStateWithLifecycle()
     val selectedTab by viewModel.selectedTab.collectAsStateWithLifecycle()
     val selectedPersonId by viewModel.selectedPersonId.collectAsStateWithLifecycle()
     val showAccountManagement by viewModel.showAccountManagement.collectAsStateWithLifecycle()
+    val showNotifications by viewModel.showNotifications.collectAsStateWithLifecycle()
+    val showBackupTable by viewModel.showBackupTable.collectAsStateWithLifecycle()
+    val backupSnapshot by viewModel.backupSnapshot.collectAsStateWithLifecycle()
+    val incomingPopupNotification by viewModel.incomingPopupNotification.collectAsStateWithLifecycle()
+    val soundAlertEvent by viewModel.soundAlertEvent.collectAsStateWithLifecycle()
     val searchQuery by viewModel.searchQuery.collectAsStateWithLifecycle()
     val peopleFilter by viewModel.peopleFilter.collectAsStateWithLifecycle()
     val auditPersonFilterId by viewModel.auditPersonFilterId.collectAsStateWithLifecycle()
@@ -164,8 +198,34 @@ private fun AuthenticatedWorkspace(
 
     val allPeople = (peopleState as? UiState.Success)?.data ?: emptyList()
     val allTransactions = (transactionsState as? UiState.Success)?.data ?: emptyList()
+    val allNotifications = (notificationsState as? UiState.Success)?.data ?: emptyList()
+    val unreadNotificationsCount = remember(allNotifications, currentUser.id) {
+        allNotifications.count { !it.isReadBy(currentUser.id) }
+    }
     val selectedPerson = remember(allPeople, selectedPersonId) {
         selectedPersonId?.let { id -> allPeople.firstOrNull { it.id == id } }
+    }
+
+    LaunchedEffect(soundAlertEvent) {
+        if (soundAlertEvent <= 0) return@LaunchedEffect
+        try {
+            val toneGen = ToneGenerator(AudioManager.STREAM_NOTIFICATION, 45)
+            try {
+                toneGen.startTone(ToneGenerator.TONE_PROP_ACK, 180)
+                delay(240)
+            } finally {
+                toneGen.release()
+            }
+        } catch (_: Throwable) {
+            // Device may mute notification stream or restrict ToneGenerator
+        }
+    }
+
+    LaunchedEffect(incomingPopupNotification?.id) {
+        if (incomingPopupNotification != null) {
+            delay(4500)
+            viewModel.dismissIncomingPopup()
+        }
     }
 
     Scaffold(
@@ -183,7 +243,11 @@ private fun AuthenticatedWorkspace(
                     Triple(MainTab.SETTINGS, "الإعدادات", Pair(Icons.Filled.Settings, Icons.Outlined.Settings)),
                 )
                 items.forEach { (tab, label, icons) ->
-                    val selected = selectedTab == tab && selectedPerson == null && !(showAccountManagement && currentUser.canManageAccounts())
+                    val selected = selectedTab == tab &&
+                        selectedPerson == null &&
+                        !showNotifications &&
+                        !(showBackupTable && currentUser.canManageAccounts()) &&
+                        !(showAccountManagement && currentUser.canManageAccounts())
                     NavigationBarItem(
                         selected = selected,
                         onClick = { viewModel.selectTab(tab) },
@@ -225,7 +289,23 @@ private fun AuthenticatedWorkspace(
                     .fillMaxSize()
                     .widthIn(max = 680.dp),
             ) {
-                if (showAccountManagement && currentUser.canManageAccounts()) {
+                if (showNotifications) {
+                    NotificationsScreen(
+                        currentUser = currentUser,
+                        notificationsState = notificationsState,
+                        onBack = viewModel::closeNotifications,
+                        onNotificationClick = viewModel::onNotificationClick,
+                        onMarkAllRead = viewModel::markAllNotificationsRead,
+                    )
+                } else if (showBackupTable && currentUser.canManageAccounts()) {
+                    BackupTableScreen(
+                        currentUser = currentUser,
+                        snapshotState = backupSnapshot,
+                        onRefreshFromCloud = viewModel::refreshBackupSnapshot,
+                        onBack = viewModel::closeBackupTable,
+                        onMessage = viewModel::showMessage,
+                    )
+                } else if (showAccountManagement && currentUser.canManageAccounts()) {
                     AccountManagementScreen(
                         currentUser = currentUser,
                         staffAccountsState = staffAccountsState,
@@ -255,6 +335,8 @@ private fun AuthenticatedWorkspace(
                         } else {
                             null
                         },
+                        unreadNotificationsCount = unreadNotificationsCount,
+                        onNotificationsClick = viewModel::openNotifications,
                     )
 
                     Box(modifier = Modifier.weight(1f)) {
@@ -294,6 +376,7 @@ private fun AuthenticatedWorkspace(
                                 onPrintReceiptClick = viewModel::openReceiptPreview,
                                 onReversalClick = { tx -> reversalTargetTx = tx },
                                 onBackupExported = viewModel::showMessage,
+                                onOpenBackupTable = viewModel::openBackupTable,
                             )
 
                             MainTab.SETTINGS -> SettingsAndAccountsScreen(
@@ -301,11 +384,30 @@ private fun AuthenticatedWorkspace(
                                 people = allPeople,
                                 transactions = allTransactions,
                                 onOpenAccountManagement = viewModel::openAccountManagement,
+                                onOpenBackupTable = viewModel::openBackupTable,
                                 onLogout = viewModel::logout,
                                 onBackupResult = viewModel::showMessage,
                             )
                         }
                     }
+                }
+            }
+
+            AnimatedVisibility(
+                visible = incomingPopupNotification != null,
+                enter = slideInVertically(initialOffsetY = { -it }) + fadeIn(),
+                exit = slideOutVertically(targetOffsetY = { -it }) + fadeOut(),
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .widthIn(max = 620.dp)
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
+            ) {
+                incomingPopupNotification?.let { notif ->
+                    InAppNotificationBanner(
+                        notification = notif,
+                        onClick = { viewModel.onNotificationClick(notif) },
+                        onDismiss = viewModel::dismissIncomingPopup,
+                    )
                 }
             }
         }
@@ -362,5 +464,76 @@ private fun AuthenticatedWorkspace(
             onPrintConfirmed = { viewModel.markReceiptPrinted(modal.transaction) },
             onDismiss = viewModel::dismissReceiptPreview,
         )
+    }
+}
+
+@Composable
+private fun InAppNotificationBanner(
+    notification: LedgerNotification,
+    onClick: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val style = notificationStyleFor(notification.resolvedType())
+    Card(
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = SurfacePure),
+        border = BorderStroke(1.5.dp, style.tint.copy(alpha = 0.55f)),
+        elevation = CardDefaults.cardElevation(defaultElevation = 8.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .clickable(onClick = onClick)
+            .testTag("in_app_notification_banner"),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(38.dp)
+                    .clip(CircleShape)
+                    .background(style.container),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = style.icon,
+                    contentDescription = style.typeLabel,
+                    tint = style.tint,
+                    modifier = Modifier.size(20.dp),
+                )
+            }
+
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "إشعار جديد • ${style.typeLabel}",
+                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                    color = style.tint,
+                    maxLines = 1,
+                )
+                Text(
+                    text = notification.message,
+                    style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
+                    color = TextPrimary,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+
+            IconButton(
+                onClick = onDismiss,
+                modifier = Modifier.testTag("dismiss_notification_banner_button"),
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Close,
+                    contentDescription = "إغلاق الإشعار",
+                    tint = TextSecondary,
+                    modifier = Modifier.size(18.dp),
+                )
+            }
+        }
     }
 }

@@ -82,13 +82,43 @@
     .receipt-cut { display: flex; align-items: center; gap: 4px; margin-top: 8px; }
     .receipt-cut-dash { flex: 1; border-top: 1.2px dashed #9FB0A5; }
     .receipt-thank { text-align: center; font-size: 10px; color: #5A6E63; padding-top: 4px; }
+    .bell-btn { position: relative; width: 44px; height: 44px; border-radius: 50%; border: 1.5px solid var(--border); background: #fff; color: var(--emerald-deep); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; }
+    .bell-badge { position: absolute; top: -4px; left: -4px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 999px; background: var(--red); color: #fff; font-size: 11px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; border: 2px solid #fff; }
+    .notif-toast { position: fixed; top: 12px; left: 50%; transform: translateX(-50%); width: calc(100% - 24px); max-width: 540px; z-index: 80; background: #fff; border: 1.5px solid var(--emerald-primary); border-radius: 16px; padding: 10px 12px; box-shadow: 0 10px 26px rgba(10, 92, 54, 0.18); display: flex; align-items: center; gap: 10px; cursor: pointer; }
+    .notif-card { background: #fff; border: 1px solid var(--border); border-radius: 16px; padding: 12px; display: flex; gap: 10px; align-items: flex-start; cursor: pointer; box-shadow: 0 2px 8px rgba(10, 92, 54, 0.04); }
+    .notif-card.unread { background: var(--mint-bg); border: 1.5px solid rgba(15, 116, 68, 0.45); }
+    .notif-icon { width: 42px; height: 42px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .notif-type-debt { background: #FDECEC; color: #D9383A; }
+    .notif-type-payment { background: #E3F5EC; color: #0F7A46; }
+    .notif-type-new-person { background: #DBEAFE; color: #1D4ED8; }
+    .notif-type-delete { background: #F1F5F9; color: #64748B; }
+    .notif-type-edit { background: #FEF3C7; color: #B45309; }
+    .notif-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--red); flex-shrink: 0; }
+    .bt-scroll { overflow-x: auto; border: 1px solid var(--border); border-radius: 14px; background: #fff; }
+    .bt-table { width: 100%; min-width: 780px; border-collapse: collapse; font-size: 12px; }
+    .bt-table th { background: var(--emerald-deep); color: #fff; padding: 9px 6px; text-align: center; white-space: nowrap; }
+    .bt-table td { padding: 8px 6px; border-bottom: 1px solid var(--border); text-align: center; }
+    .bt-table tr.alt td { background: var(--mint-bg); }
+    .bt-table tr.totals td { background: var(--emerald-soft); border-top: 2px solid var(--emerald-deep); font-weight: 800; color: var(--emerald-deep); }
+    .bt-table td.debt { color: var(--red); font-weight: 700; }
+    .bt-table td.paid { color: #0F7A46; font-weight: 700; }
+    .bt-print-table { width: 100%; border-collapse: collapse; font-size: 10.5px; }
+    .bt-print-table.thermal { font-size: 8.5px; }
+    .bt-print-table thead { display: table-header-group; }
+    .bt-print-table tr { page-break-inside: avoid; }
+    .bt-print-table th { background: #0A5C36; color: #fff; padding: 6px 4px; border: 1px solid #0A5C36; text-align: center; }
+    .bt-print-table td { padding: 5px 4px; border: 1px solid #D4E4DA; text-align: center; }
+    .bt-print-table tr.alt td { background: #F2FAF5; }
+    .bt-print-table tr.totals td { background: #E7F5ED !important; border-top: 2px solid #0A5C36; font-weight: 800; color: #0A5C36; }
+    .bt-print-table td.debt { color: #D9383A !important; font-weight: 700; }
+    .bt-print-table td.paid { color: #0F7A46 !important; font-weight: 700; }
     @media print {
-      @page { size: 80mm auto; margin: 2mm; }
       body * { visibility: hidden; }
       #print-area, #print-area * { visibility: visible; }
-      #print-area { display: block !important; position: absolute; left: 0; top: 0; width: 76mm; }
+      #print-area { display: block !important; position: absolute; left: 0; top: 0; width: 100%; }
     }
   </style>
+  <style id="dynamic-print-style">@page { size: 80mm auto; margin: 2mm; }</style>
 </head>
 <body>
   <div class="app-shell">
@@ -118,9 +148,13 @@
           <div id="header-role" style="font-size:12px;color:var(--muted);"></div>
           <div id="header-name" style="font-size:18px;font-weight:800;color:var(--emerald-deep);"></div>
         </div>
-        <div style="display:flex;align-items:center;gap:8px;">
-          <button id="header-accounts-btn" class="btn btn-outline hidden" style="width:auto;min-height:44px;padding:0 12px;font-size:13px;background:var(--emerald-soft);border-color:var(--gold);">إدارة الحسابات</button>
-          <button id="logout-btn" class="btn btn-outline" style="width:auto;min-height:44px;padding:0 14px;font-size:13px;">خروج</button>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <button id="header-bell-btn" class="bell-btn" aria-label="الإشعارات" title="الإشعارات">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 22a2 2 0 0 0 2-2h-4a2 2 0 0 0 2 2Zm6-6v-5a6 6 0 0 0-5-5.91V4a1 1 0 1 0-2 0v1.09A6 6 0 0 0 6 11v5l-2 2v1h16v-1l-2-2Z"/></svg>
+            <span id="header-bell-badge" class="bell-badge hidden">0</span>
+          </button>
+          <button id="header-accounts-btn" class="btn btn-outline hidden" style="width:auto;min-height:44px;padding:0 10px;font-size:12px;background:var(--emerald-soft);border-color:var(--gold);">إدارة الحسابات</button>
+          <button id="logout-btn" class="btn btn-outline" style="width:auto;min-height:44px;padding:0 12px;font-size:13px;">خروج</button>
         </div>
       </header>
       <main id="main-content" style="flex:1;padding:0 16px 16px;display:flex;flex-direction:column;gap:12px;"></main>
@@ -133,13 +167,15 @@
     </div>
   </div>
 
+  <div id="notif-toast" class="notif-toast hidden"></div>
   <div id="modal-root" class="modal-backdrop hidden"></div>
   <div id="print-area" class="hidden"></div>
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.4.0/firebase-app.js";
-    import { initializeFirestore, collection, doc, getDocs, onSnapshot, runTransaction, updateDoc, increment, serverTimestamp, query, orderBy, where, limit } from "https://www.gstatic.com/firebasejs/11.4.0/firebase-firestore.js";
+    import { initializeFirestore, collection, doc, getDocs, getDocsFromServer, onSnapshot, runTransaction, updateDoc, increment, serverTimestamp, query, orderBy, where, limit, arrayUnion, writeBatch } from "https://www.gstatic.com/firebasejs/11.4.0/firebase-firestore.js";
     import { FIREBASE_WEB_CONFIG, FIRESTORE_DATABASE_ID } from "./firebase-config.js";
+    import { buildBackupReport, buildBackupPrintDocument, downloadBackupExcel, downloadBackupPdf } from "./backup-table.js";
 
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker.register("./sw.js", { scope: "./" }).catch(() => {});
@@ -243,6 +279,51 @@
       return `${parts.join(" و")} دينار عراقي فقط لا غير`;
     }
 
+    function fmtPlain(n) { return Number(n || 0).toLocaleString("en-US"); }
+    function tsToMillis(ts) {
+      if (!ts) return 0;
+      if (typeof ts.toMillis === "function") return ts.toMillis();
+      if (typeof ts.seconds === "number") return ts.seconds * 1000 + Math.floor((ts.nanoseconds || 0) / 1e6);
+      if (ts instanceof Date) return ts.getTime();
+      return 0;
+    }
+    function isNotifRead(n, accId) {
+      return Array.isArray(n.readByAccountIds) && n.readByAccountIds.includes(accId);
+    }
+    function notifRecorderTag(u) {
+      return `${u.displayName} (${u.roleLabel})`;
+    }
+    function buildNotifMsgNewPerson(pName, u) {
+      return `تمت إضافة شخص جديد: ${pName}، سجّله ${notifRecorderTag(u)}.`;
+    }
+    function buildNotifMsgDebt(pName, amt, rem, u) {
+      const remTxt = rem <= 0 ? "صفر" : `${fmtPlain(rem)} دينار`;
+      return `تمت إضافة دين جديد على ${pName} بمبلغ ${fmtPlain(amt)} دينار، والباقي عليه ${remTxt}، سجّله ${notifRecorderTag(u)}.`;
+    }
+    function buildNotifMsgPayment(pName, amt, rem, u) {
+      if (rem <= 0) return `تم سداد دين ${pName} بالكامل، والباقي عليه صفر، سجّله ${notifRecorderTag(u)}.`;
+      return `تم تسديد مبلغ ${fmtPlain(amt)} دينار من ${pName}، والباقي عليه ${fmtPlain(rem)} دينار، سجّله ${notifRecorderTag(u)}.`;
+    }
+    function playSoftChime() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(784, ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(1046.5, ctx.currentTime + 0.12);
+        gain.gain.setValueAtTime(0.08, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.25);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.26);
+        setTimeout(() => ctx.close().catch(() => {}), 400);
+      } catch (_) {}
+    }
+
     const ACCOUNT_ORDER = ["general_manager", "executive_manager", "admin_first", "admin_second"];
     function canManageAccounts(u) {
       return Boolean(u && (u.roleType === "GENERAL_MANAGER" || u.roleType === "EXECUTIVE_MANAGER"));
@@ -256,14 +337,25 @@
     let staffAccounts = [];
     let people = [];
     let transactions = [];
+    let notifications = [];
     let currentTab = "home";
     let searchTerm = "";
     let selectedPersonId = null;
     let showAccountManagement = false;
+    let showNotifications = false;
+    let showBackupTable = false;
+    let backupSnapshotLoading = false;
+    let backupPeople = [];
+    let backupTxs = [];
+    let backupFilters = { personId: "", opType: "all", fromDate: "", toDate: "" };
     let accountSuccessMsg = "";
     let unsubStaff = null;
     let unsubPeople = null;
     let unsubTx = null;
+    let unsubNotifs = null;
+    const seenNotifIds = new Set();
+    let notifBaselineReady = false;
+    let toastTimer = null;
 
     const loginView = document.getElementById("login-view");
     const appView = document.getElementById("app-view");
@@ -271,6 +363,114 @@
     const mainContent = document.getElementById("main-content");
     const modalRoot = document.getElementById("modal-root");
     const headerAccountsBtn = document.getElementById("header-accounts-btn");
+    const headerBellBtn = document.getElementById("header-bell-btn");
+    const headerBellBadge = document.getElementById("header-bell-badge");
+    const notifToast = document.getElementById("notif-toast");
+
+    function notifMeta(type) {
+      switch (type) {
+        case "PAYMENT":
+          return {
+            cls: "notif-type-payment",
+            label: "تسديد",
+            svg: `<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2Zm-1.2 14.2-3.5-3.5 1.4-1.4 2.1 2.1 4.6-4.6 1.4 1.4Z"/></svg>`
+          };
+        case "NEW_PERSON":
+          return {
+            cls: "notif-type-new-person",
+            label: "شخص جديد",
+            svg: `<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M15 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4Zm-9-2V7H4v3H1v2h3v3h2v-3h3v-2H6Zm9 4c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4Z"/></svg>`
+          };
+        case "DELETE":
+          return {
+            cls: "notif-type-delete",
+            label: "حذف عملية",
+            svg: `<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M6 19a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V7H6v12ZM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4Z"/></svg>`
+          };
+        case "EDIT":
+          return {
+            cls: "notif-type-edit",
+            label: "تعديل عملية",
+            svg: `<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="m14.06 9.02.92.92L5.92 19H5v-.92l9.06-9.06M17.66 3c-.25 0-.51.1-.7.29l-1.83 1.83 3.75 3.75 1.83-1.83a1 1 0 0 0 0-1.41l-2.34-2.34c-.2-.2-.45-.29-.71-.29Z"/></svg>`
+          };
+        default:
+          return {
+            cls: "notif-type-debt",
+            label: "إضافة دين",
+            svg: `<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="m16 6 2.29 2.29-4.88 4.88-4-4L2 16.59 3.41 18l6-6 4 4 6.3-6.29L22 12V6Z"/></svg>`
+          };
+      }
+    }
+
+    function hideInAppToast() {
+      if (toastTimer) { clearTimeout(toastTimer); toastTimer = null; }
+      notifToast.classList.add("hidden");
+      notifToast.replaceChildren();
+    }
+
+    function showInAppToast(n) {
+      if (!n || !currentUser) return;
+      if (toastTimer) { clearTimeout(toastTimer); toastTimer = null; }
+      const meta = notifMeta(n.type);
+      notifToast.replaceChildren();
+
+      const ic = document.createElement("div");
+      ic.className = `notif-icon ${meta.cls}`;
+      ic.style.width = "36px"; ic.style.height = "36px";
+      ic.innerHTML = meta.svg;
+
+      const body = document.createElement("div");
+      body.style.cssText = "flex:1;min-width:0;";
+      const tag = document.createElement("div");
+      tag.style.cssText = "font-size:11px;font-weight:800;color:var(--emerald-deep);";
+      tag.textContent = `إشعار جديد • ${meta.label}`;
+      const msg = document.createElement("div");
+      msg.style.cssText = "font-size:12.5px;font-weight:700;color:var(--text);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;";
+      msg.textContent = n.message || "";
+      body.append(tag, msg);
+
+      const closeBtn = document.createElement("button");
+      closeBtn.type = "button";
+      closeBtn.textContent = "✕";
+      closeBtn.style.cssText = "border:none;background:transparent;font-size:16px;font-weight:700;color:var(--muted);cursor:pointer;min-width:36px;min-height:36px;";
+      closeBtn.onclick = (e) => { e.stopPropagation(); hideInAppToast(); };
+
+      notifToast.onclick = () => openNotificationItem(n);
+      notifToast.append(ic, body, closeBtn);
+      notifToast.classList.remove("hidden");
+      toastTimer = setTimeout(hideInAppToast, 4500);
+    }
+
+    async function openNotificationItem(n) {
+      if (!currentUser || !n) return;
+      hideInAppToast();
+      showNotifications = false;
+      showAccountManagement = false;
+      if (!isNotifRead(n, currentUser.id)) {
+        updateDoc(doc(db, "notifications", n.id), {
+          readByAccountIds: arrayUnion(currentUser.id)
+        }).catch(() => {});
+      }
+      if (n.personId) {
+        selectedPersonId = n.personId;
+      }
+      render();
+    }
+
+    async function markAllNotifsRead() {
+      if (!currentUser) return;
+      const unreadIds = notifications.filter((n) => !isNotifRead(n, currentUser.id)).map((n) => n.id);
+      if (!unreadIds.length) return;
+      try {
+        for (let i = 0; i < unreadIds.length; i += 450) {
+          const batch = writeBatch(db);
+          unreadIds.slice(i, i + 450).forEach((id) => {
+            batch.update(doc(db, "notifications", id), { readByAccountIds: arrayUnion(currentUser.id) });
+          });
+          await batch.commit();
+        }
+      } catch (_) {}
+    }
 
     function updateHeaderDisplay() {
       if (!currentUser) return;
@@ -278,22 +478,98 @@
       document.getElementById("header-name").textContent = currentUser.displayName;
       if (canManageAccounts(currentUser)) headerAccountsBtn.classList.remove("hidden");
       else headerAccountsBtn.classList.add("hidden");
+      const unreadCount = notifications.filter((n) => !isNotifRead(n, currentUser.id)).length;
+      if (unreadCount > 0) {
+        headerBellBadge.textContent = unreadCount > 99 ? "99+" : String(unreadCount);
+        headerBellBadge.classList.remove("hidden");
+      } else {
+        headerBellBadge.classList.add("hidden");
+      }
     }
 
     function performLogout() {
       if (unsubStaff) { unsubStaff(); unsubStaff = null; }
       if (unsubPeople) { unsubPeople(); unsubPeople = null; }
       if (unsubTx) { unsubTx(); unsubTx = null; }
+      if (unsubNotifs) { unsubNotifs(); unsubNotifs = null; }
       currentUser = null;
       staffAccounts = [];
       people = [];
       transactions = [];
+      notifications = [];
+      seenNotifIds.clear();
+      notifBaselineReady = false;
+      hideInAppToast();
       selectedPersonId = null;
       showAccountManagement = false;
+      showNotifications = false;
+      showBackupTable = false;
+      backupPeople = [];
+      backupTxs = [];
       accountSuccessMsg = "";
+      headerBellBadge.classList.add("hidden");
       headerAccountsBtn.classList.add("hidden");
       appView.classList.add("hidden");
       loginView.classList.remove("hidden");
+    }
+
+    async function refreshBackupSnapshot() {
+      if (!canManageAccounts(currentUser)) return;
+      backupSnapshotLoading = true;
+      render();
+      try {
+        const pQ = query(collection(db, "people"), orderBy("lastActivityAt", "desc"));
+        const tQ = query(collection(db, "transactions"), orderBy("receiptNumber", "asc"));
+        const [pSnap, tSnap] = await Promise.all([
+          getDocsFromServer(pQ).catch(() => getDocs(pQ)),
+          getDocsFromServer(tQ).catch(() => getDocs(tQ))
+        ]);
+        backupPeople = pSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
+        backupTxs = tSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
+      } catch (_) {
+        backupPeople = [...people];
+        backupTxs = [...transactions];
+      }
+      backupSnapshotLoading = false;
+      render();
+    }
+
+    function openBackupTable() {
+      if (!canManageAccounts(currentUser)) return;
+      selectedPersonId = null;
+      showAccountManagement = false;
+      showNotifications = false;
+      showBackupTable = true;
+      refreshBackupSnapshot();
+    }
+
+    function printBackupPaper(report, paperSize, customTitle) {
+      const dyn = document.getElementById("dynamic-print-style");
+      dyn.textContent = paperSize === "80mm"
+        ? "@page { size: 80mm auto; margin: 2mm; }"
+        : "@page { size: A4 landscape; margin: 10mm 10mm 14mm 10mm; }";
+      const printArea = document.getElementById("print-area");
+      printArea.replaceChildren(buildBackupPrintDocument(report, paperSize));
+      const oldTitle = document.title;
+      if (customTitle) document.title = customTitle;
+      window.print();
+      if (customTitle) document.title = oldTitle;
+    }
+
+    function openPrintPaperModal(report) {
+      const box = document.createElement("div");
+      box.className = "modal-box";
+      const h = document.createElement("h3"); h.textContent = "اختر حجم الورق للطباعة"; h.style.cssText = "margin:0;color:var(--emerald-deep);";
+      const note = document.createElement("div"); note.style.cssText = "font-size:12.5px;color:var(--muted);"; note.textContent = "تظهر صفحة الجدول فقط بدون الأزرار أو القوائم عند الطباعة.";
+      const a4Btn = document.createElement("button"); a4Btn.className = "btn btn-primary"; a4Btn.textContent = "طابعة ورق A4 (بالعرض)";
+      a4Btn.onclick = () => { closeModal(); printBackupPaper(report, "a4"); };
+      const t80Btn = document.createElement("button"); t80Btn.className = "btn btn-outline"; t80Btn.textContent = "طابعة حرارية 80 ملم";
+      t80Btn.onclick = () => { closeModal(); printBackupPaper(report, "80mm"); };
+      const cancelBtn = document.createElement("button"); cancelBtn.className = "btn btn-outline"; cancelBtn.textContent = "إلغاء"; cancelBtn.style.borderColor = "var(--border)";
+      cancelBtn.onclick = closeModal;
+      box.append(h, note, a4Btn, t80Btn, cancelBtn);
+      modalRoot.replaceChildren(box);
+      modalRoot.classList.remove("hidden");
     }
 
     document.getElementById("login-submit").addEventListener("click", async () => {
@@ -331,6 +607,9 @@
       currentTab = "home";
       selectedPersonId = null;
       showAccountManagement = false;
+      showNotifications = false;
+      seenNotifIds.clear();
+      notifBaselineReady = false;
       accountSuccessMsg = "";
       updateHeaderDisplay();
       loginView.classList.add("hidden");
@@ -362,11 +641,45 @@
         transactions = s.docs.map((d) => ({ id: d.id, ...d.data() }));
         render();
       });
+      unsubNotifs = onSnapshot(query(collection(db, "notifications"), orderBy("createdAt", "desc")), (s) => {
+        const list = s.docs
+          .map((d) => ({ id: d.id, ...d.data() }))
+          .sort((a, b) => {
+            const diff = tsToMillis(b.createdAt) - tsToMillis(a.createdAt);
+            if (diff !== 0) return diff;
+            return (b.sortSeq || 0) - (a.sortSeq || 0);
+          });
+        notifications = list;
+        if (!notifBaselineReady) {
+          list.forEach((n) => seenNotifIds.add(n.id));
+          notifBaselineReady = true;
+        } else if (currentUser) {
+          const newlyArrived = list.filter((n) => !seenNotifIds.has(n.id));
+          newlyArrived.forEach((n) => seenNotifIds.add(n.id));
+          const unreadNew = newlyArrived.filter((n) => !isNotifRead(n, currentUser.id));
+          if (unreadNew.length > 0) {
+            showInAppToast(unreadNew[0]);
+            playSoftChime();
+          }
+        }
+        updateHeaderDisplay();
+        render();
+      });
+    });
+
+    headerBellBtn.addEventListener("click", () => {
+      selectedPersonId = null;
+      showAccountManagement = false;
+      showBackupTable = false;
+      showNotifications = true;
+      render();
     });
 
     headerAccountsBtn.addEventListener("click", () => {
       if (!canManageAccounts(currentUser)) return;
       selectedPersonId = null;
+      showNotifications = false;
+      showBackupTable = false;
       showAccountManagement = true;
       accountSuccessMsg = "";
       render();
@@ -381,6 +694,8 @@
         currentTab = btn.dataset.tab;
         selectedPersonId = null;
         showAccountManagement = false;
+        showNotifications = false;
+        showBackupTable = false;
         accountSuccessMsg = "";
         render();
       });
@@ -447,6 +762,41 @@
               printCount: 0, createdAt: serverTimestamp()
             };
             tr.set(txRef, txObj);
+
+            if (!pSnap.exists()) {
+              const npRef = doc(db, "notifications", `nt_${crypto.randomUUID().replace(/-/g, "").slice(0, 18)}`);
+              tr.set(npRef, {
+                type: "NEW_PERSON",
+                message: buildNotifMsgNewPerson(pName, currentUser),
+                personId: pRef.id,
+                personName: pName,
+                amount: 0,
+                remainingAfter: newRem,
+                recordedByAccountId: currentUser.id,
+                recordedByName: currentUser.displayName,
+                recordedByRole: currentUser.roleLabel,
+                readByAccountIds: [],
+                sortSeq: rNum * 2,
+                createdAt: serverTimestamp()
+              });
+            }
+
+            const debtNotifRef = doc(db, "notifications", `nt_${crypto.randomUUID().replace(/-/g, "").slice(0, 18)}`);
+            tr.set(debtNotifRef, {
+              type: "DEBT",
+              message: buildNotifMsgDebt(pName, amt, newRem, currentUser),
+              personId: pRef.id,
+              personName: pName,
+              amount: amt,
+              remainingAfter: newRem,
+              recordedByAccountId: currentUser.id,
+              recordedByName: currentUser.displayName,
+              recordedByRole: currentUser.roleLabel,
+              readByAccountIds: [],
+              sortSeq: rNum * 2 + 1,
+              createdAt: serverTimestamp()
+            });
+
             return { id: txId, ...txObj };
           });
           closeModal();
@@ -514,6 +864,23 @@
               printCount: 0, createdAt: serverTimestamp()
             };
             tr.set(txRef, txObj);
+
+            const payNotifRef = doc(db, "notifications", `nt_${crypto.randomUUID().replace(/-/g, "").slice(0, 18)}`);
+            tr.set(payNotifRef, {
+              type: "PAYMENT",
+              message: buildNotifMsgPayment(pd.name, amt, newRem, currentUser),
+              personId: pid,
+              personName: pd.name,
+              amount: amt,
+              remainingAfter: newRem,
+              recordedByAccountId: currentUser.id,
+              recordedByName: currentUser.displayName,
+              recordedByRole: currentUser.roleLabel,
+              readByAccountIds: [],
+              sortSeq: rNum * 2 + 1,
+              createdAt: serverTimestamp()
+            });
+
             return { id: txId, ...txObj };
           });
           closeModal();
@@ -624,8 +991,12 @@
 
       const printBtn = document.createElement("button"); printBtn.className = "btn btn-primary"; printBtn.textContent = "طباعة الوصل";
       printBtn.onclick = async () => {
+        document.getElementById("dynamic-print-style").textContent = "@page { size: 80mm auto; margin: 2mm; }";
         const printArea = document.getElementById("print-area");
-        printArea.replaceChildren(sheet.cloneNode(true));
+        const boxWrap = document.createElement("div");
+        boxWrap.style.cssText = "width:76mm;margin:0 auto;";
+        boxWrap.appendChild(sheet.cloneNode(true));
+        printArea.replaceChildren(boxWrap);
         window.print();
         if (tx.id) {
           await updateDoc(doc(db, "transactions", tx.id), { printCount: increment(1), lastPrintedAt: serverTimestamp() }).catch(() => {});
@@ -721,6 +1092,265 @@
 
     function render() {
       mainContent.replaceChildren();
+      if (showNotifications) {
+        const hdrRow = document.createElement("div");
+        hdrRow.style.cssText = "display:flex;align-items:center;justify-content:space-between;gap:8px;";
+        const backBtn = document.createElement("button");
+        backBtn.className = "btn btn-outline";
+        backBtn.style.cssText = "width:auto;min-height:44px;padding:0 14px;";
+        backBtn.textContent = "رجوع";
+        backBtn.onclick = () => { showNotifications = false; render(); };
+
+        const markBtn = document.createElement("button");
+        markBtn.className = "btn btn-outline";
+        markBtn.style.cssText = "width:auto;min-height:44px;padding:0 12px;font-size:13px;background:var(--emerald-soft);";
+        markBtn.textContent = "تحديد الكل كمقروء";
+        const unreadCount = currentUser ? notifications.filter((n) => !isNotifRead(n, currentUser.id)).length : 0;
+        markBtn.disabled = unreadCount === 0;
+        markBtn.onclick = markAllNotifsRead;
+        hdrRow.append(backBtn, markBtn);
+
+        const titleCard = document.createElement("div");
+        titleCard.className = "card";
+        titleCard.style.cssText = "display:flex;justify-content:space-between;align-items:center;background:var(--emerald-soft);border-color:var(--emerald-primary);";
+        const tLeft = document.createElement("div");
+        const tTitle = document.createElement("div");
+        tTitle.style.cssText = "font-size:18px;font-weight:800;color:var(--emerald-deep);";
+        tTitle.textContent = "الإشعارات";
+        const tSub = document.createElement("div");
+        tSub.style.cssText = `font-size:12px;color:${unreadCount > 0 ? "var(--red)" : "var(--muted)"};font-weight:700;`;
+        tSub.textContent = unreadCount > 0 ? `${unreadCount} إشعار غير مقروء` : "جميع الإشعارات مقروءة";
+        tLeft.append(tTitle, tSub);
+        titleCard.appendChild(tLeft);
+
+        mainContent.append(hdrRow, titleCard);
+
+        if (!notifications.length) {
+          const emptyCard = document.createElement("div");
+          emptyCard.className = "card";
+          emptyCard.style.cssText = "text-align:center;padding:32px 16px;";
+          const eTitle = document.createElement("div");
+          eTitle.style.cssText = "font-size:17px;font-weight:800;color:var(--emerald-deep);margin-bottom:6px;";
+          eTitle.textContent = "لا توجد إشعارات بعد";
+          const eSub = document.createElement("div");
+          eSub.style.cssText = "font-size:13px;color:var(--muted);";
+          eSub.textContent = "عند تسجيل أي دين أو تسديد أو إضافة شخص جديد سيظهر الإشعار هنا فوراً للجميع.";
+          emptyCard.append(eTitle, eSub);
+          mainContent.appendChild(emptyCard);
+          return;
+        }
+
+        notifications.forEach((n) => {
+          const read = currentUser ? isNotifRead(n, currentUser.id) : true;
+          const meta = notifMeta(n.type);
+          const card = document.createElement("div");
+          card.className = `notif-card${read ? "" : " unread"}`;
+          card.onclick = () => openNotificationItem(n);
+
+          const ic = document.createElement("div");
+          ic.className = `notif-icon ${meta.cls}`;
+          ic.innerHTML = meta.svg;
+
+          const body = document.createElement("div");
+          body.style.cssText = "flex:1;min-width:0;display:flex;flex-direction:column;gap:5px;";
+
+          const topLine = document.createElement("div");
+          topLine.style.cssText = "display:flex;justify-content:space-between;align-items:center;";
+          const pill = document.createElement("span");
+          pill.className = meta.cls;
+          pill.style.cssText = "padding:2px 8px;border-radius:8px;font-size:11px;font-weight:800;";
+          pill.textContent = meta.label;
+          topLine.appendChild(pill);
+          if (!read) {
+            const dot = document.createElement("span");
+            dot.className = "notif-dot";
+            topLine.appendChild(dot);
+          }
+
+          const msg = document.createElement("div");
+          msg.style.cssText = `font-size:13.5px;line-height:1.55;font-weight:${read ? "500" : "700"};color:var(--text);`;
+          msg.textContent = n.message || "";
+
+          const dt = document.createElement("div");
+          dt.style.cssText = "font-size:11.5px;color:var(--muted);";
+          dt.textContent = `${fmtDateStr(n.createdAt)} • ${fmtTimeStr(n.createdAt)}`;
+
+          body.append(topLine, msg, dt);
+          card.append(ic, body);
+          mainContent.appendChild(card);
+        });
+        return;
+      }
+      if (showBackupTable && canManageAccounts(currentUser)) {
+        const topBar = document.createElement("div");
+        topBar.style.cssText = "display:flex;justify-content:space-between;align-items:center;gap:8px;";
+        const backBtn = document.createElement("button");
+        backBtn.className = "btn btn-outline";
+        backBtn.style.cssText = "width:auto;min-height:44px;padding:0 14px;";
+        backBtn.textContent = "رجوع";
+        backBtn.onclick = () => { showBackupTable = false; render(); };
+        const refreshBtn = document.createElement("button");
+        refreshBtn.className = "btn btn-outline";
+        refreshBtn.style.cssText = "width:auto;min-height:44px;padding:0 14px;background:var(--emerald-soft);";
+        refreshBtn.textContent = "تحديث البيانات";
+        refreshBtn.onclick = refreshBackupSnapshot;
+        topBar.append(backBtn, refreshBtn);
+        mainContent.appendChild(topBar);
+
+        if (backupSnapshotLoading) {
+          const loadCard = document.createElement("div");
+          loadCard.className = "card";
+          loadCard.style.cssText = "text-align:center;padding:28px;";
+          loadCard.textContent = "جاري جلب أحدث البيانات من السحابة...";
+          mainContent.appendChild(loadCard);
+          return;
+        }
+
+        const report = buildBackupReport(backupPeople, backupTxs, backupFilters);
+
+        const sumCard = document.createElement("div");
+        sumCard.className = "card";
+        sumCard.style.cssText = "background:var(--mint-bg);border-color:var(--gold);display:flex;flex-direction:column;gap:8px;";
+        const sTitle = document.createElement("div");
+        sTitle.style.cssText = "text-align:center;font-weight:800;font-size:17px;color:var(--emerald-deep);";
+        sTitle.textContent = "سجل الديون — جدول الاحتياط";
+        const sGrid = document.createElement("div");
+        sGrid.style.cssText = "display:grid;grid-template-columns:1fr 1fr;gap:8px;";
+        [
+          ["مجموع الديون", `${Number(report.totalDebt).toLocaleString("en-US")} دينار`, "var(--red)"],
+          ["مجموع التسديد", `${Number(report.totalPaid).toLocaleString("en-US")} دينار`, "#0F7A46"],
+          ["مجموع الباقي الكلي", `${Number(report.totalRemaining).toLocaleString("en-US")} دينار`, "var(--emerald-deep)"],
+          ["عدد الأشخاص", String(report.peopleCount), "var(--emerald-primary)"]
+        ].forEach(([l, v, col]) => {
+          const b = document.createElement("div");
+          b.style.cssText = "background:#fff;border:1px solid var(--border);border-radius:12px;padding:8px;text-align:center;";
+          b.innerHTML = `<div style="font-size:11px;color:var(--muted);">${l}</div><div style="font-size:13.5px;font-weight:800;color:${col};margin-top:2px;"></div>`;
+          b.lastElementChild.textContent = v;
+          sGrid.appendChild(b);
+        });
+        const sMeta = document.createElement("div");
+        sMeta.style.cssText = "text-align:center;font-size:11.5px;color:var(--muted);";
+        sMeta.textContent = `تاريخ ووقت الإنشاء: ${report.generatedAtText}`;
+        sumCard.append(sTitle, sGrid, sMeta);
+
+        const fCard = document.createElement("div");
+        fCard.className = "card";
+        fCard.style.cssText = "display:flex;flex-direction:column;gap:8px;";
+        const pSel = document.createElement("select");
+        pSel.className = "input";
+        const allOpt = document.createElement("option"); allOpt.value = ""; allOpt.textContent = "كل الأشخاص";
+        pSel.appendChild(allOpt);
+        backupPeople.forEach((p) => {
+          const o = document.createElement("option"); o.value = p.id; o.textContent = p.name;
+          if (backupFilters.personId === p.id) o.selected = true;
+          pSel.appendChild(o);
+        });
+        pSel.onchange = () => { backupFilters.personId = pSel.value; render(); };
+
+        const opSel = document.createElement("select");
+        opSel.className = "input";
+        [["all", "كل العمليات"], ["debt", "الديون فقط"], ["payment", "التسديد فقط"]].forEach(([v, l]) => {
+          const o = document.createElement("option"); o.value = v; o.textContent = l;
+          if (backupFilters.opType === v) o.selected = true;
+          opSel.appendChild(o);
+        });
+        opSel.onchange = () => { backupFilters.opType = opSel.value; render(); };
+
+        const dateRow = document.createElement("div");
+        dateRow.style.cssText = "display:grid;grid-template-columns:1fr 1fr;gap:8px;";
+        const fromIn = document.createElement("input"); fromIn.className = "input"; fromIn.type = "date"; fromIn.value = backupFilters.fromDate;
+        fromIn.onchange = () => { backupFilters.fromDate = fromIn.value; render(); };
+        const toIn = document.createElement("input"); toIn.className = "input"; toIn.type = "date"; toIn.value = backupFilters.toDate;
+        toIn.onchange = () => { backupFilters.toDate = toIn.value; render(); };
+        dateRow.append(fromIn, toIn);
+
+        const resetBtn = document.createElement("button");
+        resetBtn.className = "btn btn-outline";
+        resetBtn.style.minHeight = "42px";
+        resetBtn.textContent = "عرض الكل";
+        resetBtn.onclick = () => { backupFilters = { personId: "", opType: "all", fromDate: "", toDate: "" }; render(); };
+        fCard.append(pSel, opSel, dateRow, resetBtn);
+
+        const actRow = document.createElement("div");
+        actRow.style.cssText = "display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;";
+        const pdfBtn = document.createElement("button");
+        pdfBtn.className = "btn btn-dark";
+        pdfBtn.style.fontSize = "13px";
+        pdfBtn.textContent = "حفظ PDF";
+        pdfBtn.onclick = async () => {
+          pdfBtn.disabled = true;
+          await downloadBackupPdf(report, (sz, t) => printBackupPaper(report, sz, t));
+          pdfBtn.disabled = false;
+        };
+        const printBtn = document.createElement("button");
+        printBtn.className = "btn btn-primary";
+        printBtn.style.fontSize = "13px";
+        printBtn.textContent = "طباعة";
+        printBtn.onclick = () => openPrintPaperModal(report);
+        const xlsBtn = document.createElement("button");
+        xlsBtn.className = "btn btn-outline";
+        xlsBtn.style.fontSize = "13px";
+        xlsBtn.textContent = "حفظ Excel";
+        xlsBtn.onclick = () => downloadBackupExcel(report);
+        actRow.append(pdfBtn, printBtn, xlsBtn);
+
+        const tblScroll = document.createElement("div");
+        tblScroll.className = "bt-scroll";
+        const tbl = document.createElement("table");
+        tbl.className = "bt-table";
+        const thead = document.createElement("thead");
+        const hTr = document.createElement("tr");
+        ["التسلسل", "اسم الشخص", "نوع العملية", "مبلغ الدين", "مبلغ التسديد", "الباقي بعد العملية", "التاريخ", "الوقت", "سجّله"].forEach((h) => {
+          const th = document.createElement("th"); th.textContent = h; hTr.appendChild(th);
+        });
+        thead.appendChild(hTr);
+        const tbody = document.createElement("tbody");
+        report.rows.forEach((r, idx) => {
+          const tr = document.createElement("tr");
+          if (idx % 2 === 1) tr.className = "alt";
+          [
+            [String(r.serial), ""],
+            [r.personName, ""],
+            [r.opLabel, r.isDebt ? "debt" : (r.isPayment ? "paid" : "")],
+            [r.debtText, r.debtNum !== 0 ? "debt" : ""],
+            [r.payText, r.payNum !== 0 ? "paid" : ""],
+            [r.remainingText, r.remainingNum > 0 ? "debt" : "paid"],
+            [r.dateText, ""],
+            [r.timeText, ""],
+            [r.recorderText, ""]
+          ].forEach(([txt, cls]) => {
+            const td = document.createElement("td");
+            if (cls) td.className = cls;
+            td.textContent = txt;
+            tr.appendChild(td);
+          });
+          tbody.appendChild(tr);
+        });
+        const tTr = document.createElement("tr");
+        tTr.className = "totals";
+        [
+          ["∑", ""],
+          ["المجاميع النهائية", ""],
+          [`${report.rows.length} عملية`, ""],
+          [`${Number(report.totalDebt).toLocaleString("en-US")} دينار`, "debt"],
+          [`${Number(report.totalPaid).toLocaleString("en-US")} دينار`, "paid"],
+          [`${Number(report.totalRemaining).toLocaleString("en-US")} دينار`, ""],
+          ["—", ""],
+          ["—", ""],
+          [`عدد الأشخاص: ${report.peopleCount}`, ""]
+        ].forEach(([txt, cls]) => {
+          const td = document.createElement("td");
+          if (cls) td.className = cls;
+          td.textContent = txt;
+          tTr.appendChild(td);
+        });
+        tbody.appendChild(tTr);
+        tbl.append(thead, tbody);
+        tblScroll.appendChild(tbl);
+
+        mainContent.append(sumCard, fCard, actRow, tblScroll);
+        return;
+      }
       if (showAccountManagement && canManageAccounts(currentUser)) {
         const backBtn = document.createElement("button");
         backBtn.className = "btn btn-outline";
@@ -919,6 +1549,14 @@
           mainContent.appendChild(row);
         });
       } else if (currentTab === "audit") {
+        if (canManageAccounts(currentUser)) {
+          const btBtn = document.createElement("button");
+          btBtn.className = "btn btn-outline";
+          btBtn.style.background = "var(--mint-bg)";
+          btBtn.textContent = "جدول الاحتياط (PDF / طباعة / Excel)";
+          btBtn.onclick = openBackupTable;
+          mainContent.appendChild(btBtn);
+        }
         transactions.forEach((tx) => {
           const c = document.createElement("div"); c.className = "card";
           const top = document.createElement("div"); top.style.cssText = "display:flex;justify-content:space-between;font-weight:700;";
@@ -949,6 +1587,17 @@
           openBtn.onclick = () => { selectedPersonId = null; showAccountManagement = true; accountSuccessMsg = ""; render(); };
           mgrCard.appendChild(openBtn);
           mainContent.appendChild(mgrCard);
+
+          const btCard = document.createElement("div");
+          btCard.className = "card";
+          btCard.style.cssText = "background:var(--mint-bg);border-color:var(--emerald-primary);display:flex;flex-direction:column;gap:10px;";
+          btCard.innerHTML = `<div style="font-weight:800;color:var(--emerald-deep);font-size:16px;">جدول الاحتياط</div><div style="font-size:12px;color:var(--text);">جدول كامل مرتّب من الأقدم للأحدث مع الفلترة وحفظ PDF وExcel وطباعة A4 و80 ملم.</div>`;
+          const btOpenBtn = document.createElement("button");
+          btOpenBtn.className = "btn btn-primary";
+          btOpenBtn.textContent = "جدول الاحتياط";
+          btOpenBtn.onclick = openBackupTable;
+          btCard.appendChild(btOpenBtn);
+          mainContent.appendChild(btCard);
         }
       }
     }

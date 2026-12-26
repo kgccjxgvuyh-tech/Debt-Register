@@ -1,7 +1,8 @@
-const CACHE_NAME = "debt-register-pwa-v3";
+const CACHE_NAME = "debt-register-pwa-v5";
 const APP_SHELL = [
   "./",
   "./index.html",
+  "./backup-table.js",
   "./manifest.webmanifest",
   "./firebase-config.js",
   "./icons/icon-192.png",

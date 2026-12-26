@@ -28,6 +28,7 @@ import androidx.compose.material.icons.filled.CalendarToday
 import androidx.compose.material.icons.filled.CloudDownload
 import androidx.compose.material.icons.filled.Print
 import androidx.compose.material.icons.filled.Restore
+import androidx.compose.material.icons.filled.TableChart
 import androidx.compose.material.icons.filled.VerifiedUser
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -97,6 +98,7 @@ fun AuditLogScreen(
     onPrintReceiptClick: (LedgerTransaction) -> Unit,
     onReversalClick: (LedgerTransaction) -> Unit,
     onBackupExported: (String) -> Unit,
+    onOpenBackupTable: () -> Unit = {},
 ) {
     val context = LocalContext.current
     var personMenuOpen by remember { mutableStateOf(false) }
@@ -227,6 +229,29 @@ fun AuditLogScreen(
                     Icon(Icons.Default.CloudDownload, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(6.dp))
                     Text("تصدير نسخة احتياطية", style = MaterialTheme.typography.labelMedium)
+                }
+            }
+
+            if (currentUser.canManageAccounts()) {
+                OutlinedButton(
+                    onClick = onOpenBackupTable,
+                    shape = RoundedCornerShape(12.dp),
+                    border = BorderStroke(1.dp, EmeraldPrimary),
+                    colors = ButtonDefaults.outlinedButtonColors(
+                        containerColor = EmeraldMintBg,
+                        contentColor = EmeraldDeep,
+                    ),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(48.dp)
+                        .testTag("audit_open_backup_table_button"),
+                ) {
+                    Icon(Icons.Default.TableChart, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = "جدول الاحتياط (PDF / طباعة / Excel)",
+                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                    )
                 }
             }
 

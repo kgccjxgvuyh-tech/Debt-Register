@@ -75,6 +75,32 @@
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["nextNumber", "updatedAt"]
+    },
+    "LedgerNotification": {
+      "title": "LedgerNotification",
+      "description": "Broadcast in-app activity notification visible to all 4 authorized users with per-user read tracking.",
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": ["DEBT", "PAYMENT", "NEW_PERSON", "DELETE", "EDIT"]
+        },
+        "message": { "type": "string" },
+        "personId": { "type": "string" },
+        "personName": { "type": "string" },
+        "amount": { "type": "integer" },
+        "remainingAfter": { "type": "integer" },
+        "recordedByAccountId": { "type": "string" },
+        "recordedByName": { "type": "string" },
+        "recordedByRole": { "type": "string" },
+        "readByAccountIds": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "sortSeq": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["type", "message", "personId", "personName", "amount", "remainingAfter", "recordedByAccountId", "recordedByName", "recordedByRole", "readByAccountIds", "sortSeq", "createdAt"]
     }
   },
   "firestore": {
@@ -93,6 +119,10 @@
     "/counters/{counterId}": {
       "schema": { "$ref": "#/entities/ReceiptCounter" },
       "description": "Atomic sequential receipt numbering counter."
+    },
+    "/notifications/{notifId}": {
+      "schema": { "$ref": "#/entities/LedgerNotification" },
+      "description": "Global in-app notifications visible to all staff with per-user read receipts."
     }
   }
 }

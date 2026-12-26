@@ -179,3 +179,37 @@ test("People & Transactions: atomic create, overpayment rejection, immutability,
     })
   );
 });
+
+test("Notifications: allow create with empty readByAccountIds, allow per-user read mark, reject delete or content edit", async () => {
+  const db = testEnv.unauthenticatedContext().firestore();
+  const now = new Date(Date.now() - 1000);
+  const notifRef = db.collection("notifications").doc("nt_test_1");
+
+  await assertSucceeds(
+    notifRef.set({
+      type: "DEBT",
+      message: "تمت إضافة دين جديد على أحمد بمبلغ 500,000 دينار، والباقي عليه 500,000 دينار، سجّله غسان (المدير العام).",
+      personId: "person_1",
+      personName: "أحمد",
+      amount: 500000,
+      remainingAfter: 500000,
+      recordedByAccountId: "general_manager",
+      recordedByName: "غسان",
+      recordedByRole: "المدير العام",
+      readByAccountIds: [],
+      sortSeq: 1,
+      createdAt: now,
+    })
+  );
+
+  // Per-user mark as read succeeds
+  await assertSucceeds(notifRef.update({ readByAccountIds: ["general_manager"] }));
+  await assertSucceeds(notifRef.update({ readByAccountIds: ["general_manager", "admin_first"] }));
+
+  // Removing another user's read receipt fails
+  await assertFails(notifRef.update({ readByAccountIds: ["admin_first"] }));
+
+  // Tampering with message or deleting fails
+  await assertFails(notifRef.update({ message: "تم التعديل" }));
+  await assertFails(notifRef.delete());
+});

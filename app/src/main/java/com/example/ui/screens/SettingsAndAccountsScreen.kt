@@ -22,6 +22,7 @@ import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.AdminPanelSettings
 import androidx.compose.material.icons.filled.CloudDownload
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.TableChart
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -61,6 +62,7 @@ fun SettingsAndAccountsScreen(
     people: List<Person>,
     transactions: List<LedgerTransaction>,
     onOpenAccountManagement: () -> Unit,
+    onOpenBackupTable: () -> Unit,
     onLogout: () -> Unit,
     onBackupResult: (String) -> Unit,
 ) {
@@ -238,6 +240,59 @@ fun SettingsAndAccountsScreen(
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
                                 text = "إدارة الحسابات",
+                                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                            )
+                        }
+                    }
+                }
+            }
+
+            item {
+                Card(
+                    shape = RoundedCornerShape(18.dp),
+                    colors = CardDefaults.cardColors(containerColor = EmeraldMintBg),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .border(1.2.dp, EmeraldPrimary.copy(alpha = 0.45f), RoundedCornerShape(18.dp)),
+                ) {
+                    Column(
+                        modifier = Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.TableChart,
+                                contentDescription = null,
+                                tint = EmeraldDeep,
+                                modifier = Modifier.size(26.dp),
+                            )
+                            Text(
+                                text = "جدول الاحتياط",
+                                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                                color = EmeraldDeep,
+                            )
+                        }
+                        Text(
+                            text = "عرض جميع العمليات مرتّبة من الأقدم للأحدث مع الفلترة وحفظ نسخة PDF أو Excel أو الطباعة (A4 و 80 ملم).",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = TextPrimary,
+                        )
+                        Button(
+                            onClick = onOpenBackupTable,
+                            shape = RoundedCornerShape(14.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = EmeraldPrimary),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(52.dp)
+                                .testTag("settings_open_backup_table_button"),
+                        ) {
+                            Icon(Icons.Default.TableChart, contentDescription = null, modifier = Modifier.size(20.dp))
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = "جدول الاحتياط",
                                 style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                             )
                         }

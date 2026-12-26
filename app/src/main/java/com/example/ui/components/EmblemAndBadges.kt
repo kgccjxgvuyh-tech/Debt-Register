@@ -9,7 +9,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -21,6 +23,7 @@ import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.AdminPanelSettings
 import androidx.compose.material.icons.filled.CalendarToday
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -188,6 +191,8 @@ fun UserTopHeaderBar(
     operator: StaffAccount,
     onLogoutClick: () -> Unit,
     onAccountManagementClick: (() -> Unit)? = null,
+    unreadNotificationsCount: Int = 0,
+    onNotificationsClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     Row(
@@ -200,11 +205,11 @@ fun UserTopHeaderBar(
         Row(
             modifier = Modifier.weight(1f),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Box(
                 modifier = Modifier
-                    .size(44.dp)
+                    .size(40.dp)
                     .clip(CircleShape)
                     .background(
                         Brush.linearGradient(listOf(EmeraldDeep, EmeraldBright))
@@ -215,7 +220,7 @@ fun UserTopHeaderBar(
                     imageVector = Icons.Default.Person,
                     contentDescription = operator.displayName,
                     tint = SurfacePure,
-                    modifier = Modifier.size(24.dp),
+                    modifier = Modifier.size(22.dp),
                 )
             }
             Column {
@@ -228,7 +233,7 @@ fun UserTopHeaderBar(
                 )
                 Text(
                     text = operator.displayName,
-                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                     color = EmeraldDeep,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -238,8 +243,56 @@ fun UserTopHeaderBar(
 
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
+            if (onNotificationsClick != null) {
+                Box(contentAlignment = Alignment.TopEnd) {
+                    Surface(
+                        shape = CircleShape,
+                        color = SurfacePure,
+                        shadowElevation = 2.dp,
+                        modifier = Modifier.border(1.dp, SurfaceDivider, CircleShape),
+                    ) {
+                        IconButton(
+                            onClick = onNotificationsClick,
+                            modifier = Modifier.testTag("notifications_bell_button"),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Notifications,
+                                contentDescription = "الإشعارات",
+                                tint = EmeraldDeep,
+                                modifier = Modifier.size(22.dp),
+                            )
+                        }
+                    }
+                    if (unreadNotificationsCount > 0) {
+                        val badgeText = if (unreadNotificationsCount > 99) "99+" else unreadNotificationsCount.toString()
+                        Box(
+                            modifier = Modifier
+                                .offset(x = (-2).dp, y = 2.dp)
+                                .defaultMinSize(minWidth = 20.dp, minHeight = 20.dp)
+                                .clip(CircleShape)
+                                .background(DebtRed)
+                                .border(1.5.dp, SurfacePure, CircleShape)
+                                .padding(horizontal = 4.dp)
+                                .testTag("notifications_unread_badge"),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                text = badgeText,
+                                color = SurfacePure,
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 10.sp,
+                                    lineHeight = 12.sp,
+                                ),
+                                maxLines = 1,
+                            )
+                        }
+                    }
+                }
+            }
+
             if (operator.canManageAccounts() && onAccountManagementClick != null) {
                 Surface(
                     shape = RoundedCornerShape(24.dp),
@@ -252,20 +305,21 @@ fun UserTopHeaderBar(
                         .testTag("top_account_management_button"),
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp),
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 12.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
                         Icon(
                             imageVector = Icons.Default.AdminPanelSettings,
                             contentDescription = "إدارة الحسابات",
                             tint = EmeraldDeep,
-                            modifier = Modifier.size(20.dp),
+                            modifier = Modifier.size(18.dp),
                         )
                         Text(
                             text = "إدارة الحسابات",
-                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
                             color = EmeraldDeep,
+                            maxLines = 1,
                         )
                     }
                 }

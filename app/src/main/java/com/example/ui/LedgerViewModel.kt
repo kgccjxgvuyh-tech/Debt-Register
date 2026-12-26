@@ -3,6 +3,7 @@ package com.example.ui
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.data.LedgerRepository
+import com.example.model.LedgerNotification
 import com.example.model.LedgerTransaction
 import com.example.model.Person
 import com.example.model.StaffAccount
@@ -69,6 +70,21 @@ class LedgerViewModel(
     private val _showAccountManagement = MutableStateFlow(false)
     val showAccountManagement: StateFlow<Boolean> = _showAccountManagement.asStateFlow()
 
+    private val _showNotifications = MutableStateFlow(false)
+    val showNotifications: StateFlow<Boolean> = _showNotifications.asStateFlow()
+
+    private val _showBackupTable = MutableStateFlow(false)
+    val showBackupTable: StateFlow<Boolean> = _showBackupTable.asStateFlow()
+
+    private val _backupSnapshot = MutableStateFlow<UiState<Pair<List<Person>, List<LedgerTransaction>>>>(UiState.Loading)
+    val backupSnapshot: StateFlow<UiState<Pair<List<Person>, List<LedgerTransaction>>>> = _backupSnapshot.asStateFlow()
+
+    private val _incomingPopupNotification = MutableStateFlow<LedgerNotification?>(null)
+    val incomingPopupNotification: StateFlow<LedgerNotification?> = _incomingPopupNotification.asStateFlow()
+
+    private val _soundAlertEvent = MutableStateFlow(0)
+    val soundAlertEvent: StateFlow<Int> = _soundAlertEvent.asStateFlow()
+
     private val _searchQuery = MutableStateFlow("")
     val searchQuery: StateFlow<String> = _searchQuery.asStateFlow()
 
@@ -132,6 +148,22 @@ class LedgerViewModel(
                 initialValue = UiState.Loading,
             )
 
+    val notificationsState: StateFlow<UiState<List<LedgerNotification>>> =
+        repository.observeNotifications()
+            .map<List<LedgerNotification>, UiState<List<LedgerNotification>>> { UiState.Success(it) }
+            .catch { error ->
+                val firestoreError = generateSequence(error) { it.cause }
+                    .filterIsInstance<FirebaseFirestoreException>()
+                    .firstOrNull()
+                if (firestoreError == null && error is CancellationException) throw error
+                emit(UiState.Error(firestoreError?.localizedMessage ?: error.localizedMessage ?: "تعذر تحميل الإشعارات"))
+            }
+            .stateIn(
+                scope = viewModelScope,
+                started = SharingStarted.WhileSubscribed(5000L),
+                initialValue = UiState.Loading,
+            )
+
     // Keep current user synced if manager updates displayName/active state live
     val syncedCurrentUser: StateFlow<StaffAccount?> = combine(
         _currentUser,
@@ -149,6 +181,51 @@ class LedgerViewModel(
         started = SharingStarted.WhileSubscribed(5000L),
         initialValue = null,
     )
+
+    init {
+        viewModelScope.launch {
+            var activeUserId: String? = null
+            var baselineLoaded = false
+            val seenIds = HashSet<String>()
+
+            combine(syncedCurrentUser, notificationsState) { user, state ->
+                user to state
+            }.collect { (user, state) ->
+                if (user == null) {
+                    activeUserId = null
+                    baselineLoaded = false
+                    seenIds.clear()
+                    _incomingPopupNotification.value = null
+                    return@collect
+                }
+
+                if (user.id != activeUserId) {
+                    activeUserId = user.id
+                    baselineLoaded = false
+                    seenIds.clear()
+                    _incomingPopupNotification.value = null
+                }
+
+                if (state is UiState.Success) {
+                    val items = state.data
+                    if (!baselineLoaded) {
+                        seenIds.addAll(items.map { it.id })
+                        baselineLoaded = true
+                    } else {
+                        val newlyArrived = items.filter { it.id !in seenIds }
+                        if (newlyArrived.isNotEmpty()) {
+                            seenIds.addAll(newlyArrived.map { it.id })
+                            val unreadNew = newlyArrived.filter { !it.isReadBy(user.id) }
+                            unreadNew.firstOrNull()?.let { latest ->
+                                _incomingPopupNotification.value = latest
+                                _soundAlertEvent.value += 1
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
 
     fun initializeAccounts(passcodes: Map<StaffRoleType, String>) {
         viewModelScope.launch {
@@ -175,6 +252,8 @@ class LedgerViewModel(
                 _selectedTab.value = MainTab.HOME
                 _selectedPersonId.value = null
                 _showAccountManagement.value = false
+                _showNotifications.value = false
+                _showBackupTable.value = false
             }.onFailure { err ->
                 _authError.value = err.message ?: "فشل تسجيل الدخول"
             }
@@ -185,6 +264,9 @@ class LedgerViewModel(
         _currentUser.value = null
         _selectedPersonId.value = null
         _showAccountManagement.value = false
+        _showNotifications.value = false
+        _showBackupTable.value = false
+        _incomingPopupNotification.value = null
         _selectedTab.value = MainTab.HOME
         _authError.value = null
         _receiptModal.value = null
@@ -206,10 +288,14 @@ class LedgerViewModel(
         _selectedTab.value = tab
         _selectedPersonId.value = null
         _showAccountManagement.value = false
+        _showNotifications.value = false
+        _showBackupTable.value = false
     }
 
     fun openPerson(personId: String) {
         _showAccountManagement.value = false
+        _showNotifications.value = false
+        _showBackupTable.value = false
         _selectedPersonId.value = personId
     }
 
@@ -220,12 +306,80 @@ class LedgerViewModel(
     fun openAccountManagement() {
         if (syncedCurrentUser.value?.canManageAccounts() == true) {
             _selectedPersonId.value = null
+            _showNotifications.value = false
+            _showBackupTable.value = false
             _showAccountManagement.value = true
         }
     }
 
     fun closeAccountManagement() {
         _showAccountManagement.value = false
+    }
+
+    fun openBackupTable() {
+        if (syncedCurrentUser.value?.canManageAccounts() == true) {
+            _selectedPersonId.value = null
+            _showAccountManagement.value = false
+            _showNotifications.value = false
+            _showBackupTable.value = true
+            refreshBackupSnapshot()
+        }
+    }
+
+    fun closeBackupTable() {
+        _showBackupTable.value = false
+    }
+
+    fun refreshBackupSnapshot() {
+        if (syncedCurrentUser.value?.canManageAccounts() != true) return
+        viewModelScope.launch {
+            _backupSnapshot.value = UiState.Loading
+            val res = repository.fetchLatestLedgerSnapshot()
+            res.onSuccess { pair ->
+                _backupSnapshot.value = UiState.Success(pair)
+            }.onFailure { err ->
+                _backupSnapshot.value = UiState.Error(err.localizedMessage ?: "تعذر جلب البيانات من السحابة")
+            }
+        }
+    }
+
+    fun openNotifications() {
+        _showAccountManagement.value = false
+        _showBackupTable.value = false
+        _selectedPersonId.value = null
+        _showNotifications.value = true
+    }
+
+    fun closeNotifications() {
+        _showNotifications.value = false
+    }
+
+    fun dismissIncomingPopup() {
+        _incomingPopupNotification.value = null
+    }
+
+    fun onNotificationClick(notification: LedgerNotification) {
+        val user = syncedCurrentUser.value ?: return
+        _incomingPopupNotification.value = null
+        _showNotifications.value = false
+        if (!notification.isReadBy(user.id)) {
+            viewModelScope.launch {
+                repository.markNotificationRead(notification.id, user.id)
+            }
+        }
+        if (notification.personId.isNotBlank()) {
+            openPerson(notification.personId)
+        }
+    }
+
+    fun markAllNotificationsRead() {
+        val user = syncedCurrentUser.value ?: return
+        val items = (notificationsState.value as? UiState.Success)?.data ?: return
+        val unreadIds = items.filter { !it.isReadBy(user.id) }.map { it.id }
+        if (unreadIds.isEmpty()) return
+        viewModelScope.launch {
+            repository.markAllNotificationsRead(unreadIds, user.id)
+        }
     }
 
     fun setSearchQuery(q: String) {

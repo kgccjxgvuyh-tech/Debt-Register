@@ -2,7 +2,9 @@ package com.example.data
 
 import android.content.Context
 import com.example.R
+import com.example.model.LedgerNotification
 import com.example.model.LedgerTransaction
+import com.example.model.NotificationType
 import com.example.model.Person
 import com.example.model.StaffAccount
 import com.example.model.StaffRoleType
@@ -15,6 +17,7 @@ import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.Query
+import com.google.firebase.firestore.Source
 import com.google.firebase.firestore.snapshots
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
@@ -34,6 +37,7 @@ class LedgerRepository(private val db: FirebaseFirestore) {
     private val staffCollection = db.collection("staff_accounts")
     private val peopleCollection = db.collection("people")
     private val transactionsCollection = db.collection("transactions")
+    private val notificationsCollection = db.collection("notifications")
     private val counterDoc = db.collection("counters").document("receipt_seq")
 
     fun observeStaffAccounts(): Flow<List<StaffAccount>> =
@@ -90,6 +94,29 @@ class LedgerRepository(private val db: FirebaseFirestore) {
                     .firstOrNull()
                 if (firestoreError == null && error is CancellationException) throw error
                 handleFirestoreError(firestoreError ?: error, OperationType.LIST, "transactions")
+                throw error
+            }
+
+    fun observeNotifications(): Flow<List<LedgerNotification>> =
+        notificationsCollection
+            .orderBy("createdAt", Query.Direction.DESCENDING)
+            .snapshots()
+            .map { snapshot ->
+                snapshot.toObjects(
+                    LedgerNotification::class.java,
+                    DocumentSnapshot.ServerTimestampBehavior.ESTIMATE
+                ).sortedWith(
+                    compareByDescending<LedgerNotification> { it.createdAt?.seconds ?: 0L }
+                        .thenByDescending { it.createdAt?.nanoseconds ?: 0 }
+                        .thenByDescending { it.sortSeq }
+                )
+            }
+            .catch { error ->
+                val firestoreError = generateSequence(error) { it.cause }
+                    .filterIsInstance<FirebaseFirestoreException>()
+                    .firstOrNull()
+                if (firestoreError == null && error is CancellationException) throw error
+                handleFirestoreError(firestoreError ?: error, OperationType.LIST, "notifications")
                 throw error
             }
 
@@ -407,6 +434,50 @@ class LedgerRepository(private val db: FirebaseFirestore) {
                 )
                 transaction.set(txDocRef, txPayload)
 
+                if (!personSnap.exists()) {
+                    val newPersonNotifRef = notificationsCollection.document(
+                        "nt_${UUID.randomUUID().toString().replace("-", "").take(18)}"
+                    )
+                    transaction.set(
+                        newPersonNotifRef,
+                        mapOf(
+                            "type" to NotificationType.NEW_PERSON.name,
+                            "message" to NotificationMessageBuilder.forNewPerson(resolvedPersonName, operator),
+                            "personId" to personDocRef.id,
+                            "personName" to resolvedPersonName,
+                            "amount" to 0L,
+                            "remainingAfter" to newRemaining,
+                            "recordedByAccountId" to operator.id,
+                            "recordedByName" to operator.displayName,
+                            "recordedByRole" to operator.roleLabel,
+                            "readByAccountIds" to emptyList<String>(),
+                            "sortSeq" to (receiptNum * 2L),
+                            "createdAt" to FieldValue.serverTimestamp(),
+                        )
+                    )
+                }
+
+                val debtNotifRef = notificationsCollection.document(
+                    "nt_${UUID.randomUUID().toString().replace("-", "").take(18)}"
+                )
+                transaction.set(
+                    debtNotifRef,
+                    mapOf(
+                        "type" to NotificationType.DEBT.name,
+                        "message" to NotificationMessageBuilder.forDebt(resolvedPersonName, amount, newRemaining, operator),
+                        "personId" to personDocRef.id,
+                        "personName" to resolvedPersonName,
+                        "amount" to amount,
+                        "remainingAfter" to newRemaining,
+                        "recordedByAccountId" to operator.id,
+                        "recordedByName" to operator.displayName,
+                        "recordedByRole" to operator.roleLabel,
+                        "readByAccountIds" to emptyList<String>(),
+                        "sortSeq" to (receiptNum * 2L + 1L),
+                        "createdAt" to FieldValue.serverTimestamp(),
+                    )
+                )
+
                 LedgerTransaction(
                     id = txId,
                     receiptNumber = receiptNum,
@@ -517,6 +588,27 @@ class LedgerRepository(private val db: FirebaseFirestore) {
                     "createdAt" to FieldValue.serverTimestamp(),
                 )
                 transaction.set(txDocRef, txPayload)
+
+                val payNotifRef = notificationsCollection.document(
+                    "nt_${UUID.randomUUID().toString().replace("-", "").take(18)}"
+                )
+                transaction.set(
+                    payNotifRef,
+                    mapOf(
+                        "type" to NotificationType.PAYMENT.name,
+                        "message" to NotificationMessageBuilder.forPayment(personName, amount, newRemaining, operator),
+                        "personId" to personId,
+                        "personName" to personName,
+                        "amount" to amount,
+                        "remainingAfter" to newRemaining,
+                        "recordedByAccountId" to operator.id,
+                        "recordedByName" to operator.displayName,
+                        "recordedByRole" to operator.roleLabel,
+                        "readByAccountIds" to emptyList<String>(),
+                        "sortSeq" to (receiptNum * 2L + 1L),
+                        "createdAt" to FieldValue.serverTimestamp(),
+                    )
+                )
 
                 LedgerTransaction(
                     id = txId,
@@ -657,6 +749,33 @@ class LedgerRepository(private val db: FirebaseFirestore) {
 
                 transaction.set(txDocRef, txPayload)
 
+                val deleteNotifRef = notificationsCollection.document(
+                    "nt_${UUID.randomUUID().toString().replace("-", "").take(18)}"
+                )
+                transaction.set(
+                    deleteNotifRef,
+                    mapOf(
+                        "type" to NotificationType.DELETE.name,
+                        "message" to NotificationMessageBuilder.forReversalDelete(
+                            originalType = origType,
+                            personName = originalTx.personName,
+                            amount = originalTx.amount,
+                            remainingAfter = newRemaining,
+                            operator = operator,
+                        ),
+                        "personId" to originalTx.personId,
+                        "personName" to originalTx.personName,
+                        "amount" to originalTx.amount,
+                        "remainingAfter" to newRemaining,
+                        "recordedByAccountId" to operator.id,
+                        "recordedByName" to operator.displayName,
+                        "recordedByRole" to operator.roleLabel,
+                        "readByAccountIds" to emptyList<String>(),
+                        "sortSeq" to (receiptNum * 2L + 1L),
+                        "createdAt" to FieldValue.serverTimestamp(),
+                    )
+                )
+
                 LedgerTransaction(
                     id = txId,
                     receiptNumber = receiptNum,
@@ -685,6 +804,86 @@ class LedgerRepository(private val db: FirebaseFirestore) {
             Result.failure(e)
         }
 
+    suspend fun markNotificationRead(notificationId: String, accountId: String): Result<Unit> =
+        try {
+            require(notificationId.isNotBlank() && accountId.isNotBlank())
+            notificationsCollection.document(notificationId)
+                .update("readByAccountIds", FieldValue.arrayUnion(accountId))
+                .await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.UPDATE, "notifications/$notificationId", accountId)
+            Result.failure(e)
+        }
+
+    suspend fun markAllNotificationsRead(notificationIds: List<String>, accountId: String): Result<Unit> =
+        try {
+            require(accountId.isNotBlank())
+            notificationIds.distinct().filter { it.isNotBlank() }.chunked(450).forEach { chunk ->
+                val batch = db.batch()
+                for (id in chunk) {
+                    batch.update(
+                        notificationsCollection.document(id),
+                        "readByAccountIds",
+                        FieldValue.arrayUnion(accountId),
+                    )
+                }
+                batch.commit().await()
+            }
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.UPDATE, "notifications", accountId)
+            Result.failure(e)
+        }
+
+    object NotificationMessageBuilder {
+        private fun recorderTag(operator: StaffAccount): String =
+            "${operator.displayName} (${operator.roleLabel})"
+
+        private fun amountDinars(amount: Long): String =
+            "${ArabicFormatters.formatPlainNumber(amount)} دينار"
+
+        private fun remainingDinars(remaining: Long): String =
+            if (remaining <= 0L) "صفر" else "${ArabicFormatters.formatPlainNumber(remaining)} دينار"
+
+        fun forNewPerson(personName: String, operator: StaffAccount): String =
+            "تمت إضافة شخص جديد: $personName، سجّله ${recorderTag(operator)}."
+
+        fun forDebt(
+            personName: String,
+            amount: Long,
+            remainingAfter: Long,
+            operator: StaffAccount,
+        ): String =
+            "تمت إضافة دين جديد على $personName بمبلغ ${amountDinars(amount)}، والباقي عليه ${remainingDinars(remainingAfter)}، سجّله ${recorderTag(operator)}."
+
+        fun forPayment(
+            personName: String,
+            amount: Long,
+            remainingAfter: Long,
+            operator: StaffAccount,
+        ): String = if (remainingAfter <= 0L) {
+            "تم سداد دين $personName بالكامل، والباقي عليه صفر، سجّله ${recorderTag(operator)}."
+        } else {
+            "تم تسديد مبلغ ${amountDinars(amount)} من $personName، والباقي عليه ${remainingDinars(remainingAfter)}، سجّله ${recorderTag(operator)}."
+        }
+
+        fun forReversalDelete(
+            originalType: TransactionType,
+            personName: String,
+            amount: Long,
+            remainingAfter: Long,
+            operator: StaffAccount,
+        ): String {
+            val opKind = if (originalType == TransactionType.DEBT) "دين" else "تسديد"
+            return "تم حذف عملية $opKind على $personName بمبلغ ${amountDinars(amount)}، والباقي عليه ${remainingDinars(remainingAfter)}، حذفها ${recorderTag(operator)}."
+        }
+    }
+
     suspend fun markReceiptPrinted(txId: String, operatorId: String): Result<Unit> =
         try {
             require(txId.isNotBlank()) { "معرف الوصل مطلوب" }
@@ -700,6 +899,41 @@ class LedgerRepository(private val db: FirebaseFirestore) {
             throw e
         } catch (e: Exception) {
             handleFirestoreError(e, OperationType.UPDATE, "transactions/$txId", operatorId)
+            Result.failure(e)
+        }
+
+    suspend fun fetchLatestLedgerSnapshot(): Result<Pair<List<Person>, List<LedgerTransaction>>> =
+        try {
+            val peopleSnap = try {
+                peopleCollection.orderBy("lastActivityAt", Query.Direction.DESCENDING)
+                    .get(Source.SERVER).await()
+            } catch (_: Exception) {
+                peopleCollection.orderBy("lastActivityAt", Query.Direction.DESCENDING)
+                    .get().await()
+            }
+            val txSnap = try {
+                transactionsCollection.orderBy("receiptNumber", Query.Direction.ASCENDING)
+                    .get(Source.SERVER).await()
+            } catch (_: Exception) {
+                transactionsCollection.orderBy("receiptNumber", Query.Direction.ASCENDING)
+                    .get().await()
+            }
+            val peopleList = peopleSnap.toObjects(
+                Person::class.java,
+                DocumentSnapshot.ServerTimestampBehavior.ESTIMATE
+            )
+            val txList = txSnap.toObjects(
+                LedgerTransaction::class.java,
+                DocumentSnapshot.ServerTimestampBehavior.ESTIMATE
+            ).sortedWith(
+                compareBy<LedgerTransaction> { it.createdAt?.toDate()?.time ?: 0L }
+                    .thenBy { it.receiptNumber }
+            )
+            Result.success(peopleList to txList)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.LIST, "transactions")
             Result.failure(e)
         }
 }

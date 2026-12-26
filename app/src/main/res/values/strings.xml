@@ -31,4 +31,12 @@
     <string name="saved_successfully">تم الحفظ بنجاح</string>
     <string name="new_passcode_label">رمز دخول جديد</string>
     <string name="fixed_name_note">الاسم ثابت ولا يتغير</string>
+    <string name="notifications_title">الإشعارات</string>
+    <string name="notifications_mark_all_read">تحديد الكل كمقروء</string>
+    <string name="notifications_empty">لا توجد إشعارات بعد</string>
+    <string name="notifications_new_alert">إشعار جديد</string>
+    <string name="backup_table_title">جدول الاحتياط</string>
+    <string name="backup_save_pdf">حفظ PDF</string>
+    <string name="backup_print">طباعة</string>
+    <string name="backup_save_excel">حفظ Excel</string>
 </resources>

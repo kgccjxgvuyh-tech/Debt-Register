@@ -30,6 +30,10 @@ val PaidGreen = Color(0xFF0F7A46)
 val PaidGreenSoft = Color(0xFFE3F5EC)
 val ReversalAmber = Color(0xFFB45309)
 val ReversalAmberSoft = Color(0xFFFEF3C7)
+val InfoBlue = Color(0xFF1D4ED8)
+val InfoBlueSoft = Color(0xFFDBEAFE)
+val NeutralGray = Color(0xFF64748B)
+val NeutralGraySoft = Color(0xFFF1F5F9)
 
 // Initials Avatar Palette (matching mockup: green, teal, indigo/purple, amber)
 val AvatarPalette = listOf(

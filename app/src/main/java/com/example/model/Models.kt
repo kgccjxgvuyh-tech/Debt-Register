@@ -131,6 +131,40 @@ data class LedgerTransaction(
     fun resolvedType(): TransactionType = TransactionType.fromRaw(type)
 }
 
+enum class NotificationType {
+    DEBT,
+    PAYMENT,
+    NEW_PERSON,
+    DELETE,
+    EDIT;
+
+    companion object {
+        fun fromRaw(raw: String): NotificationType =
+            entries.firstOrNull { it.name == raw } ?: DEBT
+    }
+}
+
+@Keep
+@IgnoreExtraProperties
+data class LedgerNotification(
+    @DocumentId val id: String = "",
+    val type: String = NotificationType.DEBT.name,
+    val message: String = "",
+    val personId: String = "",
+    val personName: String = "",
+    val amount: Long = 0L,
+    val remainingAfter: Long = 0L,
+    val recordedByAccountId: String = "",
+    val recordedByName: String = "",
+    val recordedByRole: String = "",
+    val readByAccountIds: List<String> = emptyList(),
+    val sortSeq: Long = 0L,
+    @ServerTimestamp val createdAt: Timestamp? = null,
+) {
+    fun resolvedType(): NotificationType = NotificationType.fromRaw(type)
+    fun isReadBy(accountId: String): Boolean = accountId in readByAccountIds
+}
+
 sealed interface UiState<out T> {
     data object Loading : UiState<Nothing>
     data class Success<T>(val data: T) : UiState<T>
