@@ -55,6 +55,7 @@ import com.example.ui.components.ReceiptPreviewDialog
 import com.example.ui.components.RecordPaymentDialog
 import com.example.ui.components.ReversalDialog
 import com.example.ui.components.UserTopHeaderBar
+import com.example.ui.screens.AccountManagementScreen
 import com.example.ui.screens.AuditLogScreen
 import com.example.ui.screens.HomeScreen
 import com.example.ui.screens.LoginScreen
@@ -147,6 +148,7 @@ private fun AuthenticatedWorkspace(
     val staffAccountsState by viewModel.staffAccountsState.collectAsStateWithLifecycle()
     val selectedTab by viewModel.selectedTab.collectAsStateWithLifecycle()
     val selectedPersonId by viewModel.selectedPersonId.collectAsStateWithLifecycle()
+    val showAccountManagement by viewModel.showAccountManagement.collectAsStateWithLifecycle()
     val searchQuery by viewModel.searchQuery.collectAsStateWithLifecycle()
     val peopleFilter by viewModel.peopleFilter.collectAsStateWithLifecycle()
     val auditPersonFilterId by viewModel.auditPersonFilterId.collectAsStateWithLifecycle()
@@ -181,7 +183,7 @@ private fun AuthenticatedWorkspace(
                     Triple(MainTab.SETTINGS, "الإعدادات", Pair(Icons.Filled.Settings, Icons.Outlined.Settings)),
                 )
                 items.forEach { (tab, label, icons) ->
-                    val selected = selectedTab == tab && selectedPerson == null
+                    val selected = selectedTab == tab && selectedPerson == null && !(showAccountManagement && currentUser.canManageAccounts())
                     NavigationBarItem(
                         selected = selected,
                         onClick = { viewModel.selectTab(tab) },
@@ -223,7 +225,15 @@ private fun AuthenticatedWorkspace(
                     .fillMaxSize()
                     .widthIn(max = 680.dp),
             ) {
-                if (selectedPerson != null) {
+                if (showAccountManagement && currentUser.canManageAccounts()) {
+                    AccountManagementScreen(
+                        currentUser = currentUser,
+                        staffAccountsState = staffAccountsState,
+                        actionLoading = actionLoading,
+                        onBack = viewModel::closeAccountManagement,
+                        onSaveAccount = viewModel::updateStaffAccount,
+                    )
+                } else if (selectedPerson != null) {
                     PersonDetailScreen(
                         person = selectedPerson,
                         allTransactions = allTransactions,
@@ -240,6 +250,11 @@ private fun AuthenticatedWorkspace(
                     UserTopHeaderBar(
                         operator = currentUser,
                         onLogoutClick = viewModel::logout,
+                        onAccountManagementClick = if (currentUser.canManageAccounts()) {
+                            viewModel::openAccountManagement
+                        } else {
+                            null
+                        },
                     )
 
                     Box(modifier = Modifier.weight(1f)) {
@@ -283,11 +298,9 @@ private fun AuthenticatedWorkspace(
 
                             MainTab.SETTINGS -> SettingsAndAccountsScreen(
                                 currentUser = currentUser,
-                                staffAccountsState = staffAccountsState,
                                 people = allPeople,
                                 transactions = allTransactions,
-                                actionLoading = actionLoading,
-                                onUpdateAccount = viewModel::updateStaffAccount,
+                                onOpenAccountManagement = viewModel::openAccountManagement,
                                 onLogout = viewModel::logout,
                                 onBackupResult = viewModel::showMessage,
                             )

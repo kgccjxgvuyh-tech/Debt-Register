@@ -66,6 +66,9 @@ class LedgerViewModel(
     private val _selectedPersonId = MutableStateFlow<String?>(null)
     val selectedPersonId: StateFlow<String?> = _selectedPersonId.asStateFlow()
 
+    private val _showAccountManagement = MutableStateFlow(false)
+    val showAccountManagement: StateFlow<Boolean> = _showAccountManagement.asStateFlow()
+
     private val _searchQuery = MutableStateFlow("")
     val searchQuery: StateFlow<String> = _searchQuery.asStateFlow()
 
@@ -171,6 +174,7 @@ class LedgerViewModel(
                 _currentUser.value = account
                 _selectedTab.value = MainTab.HOME
                 _selectedPersonId.value = null
+                _showAccountManagement.value = false
             }.onFailure { err ->
                 _authError.value = err.message ?: "فشل تسجيل الدخول"
             }
@@ -180,6 +184,7 @@ class LedgerViewModel(
     fun logout() {
         _currentUser.value = null
         _selectedPersonId.value = null
+        _showAccountManagement.value = false
         _selectedTab.value = MainTab.HOME
         _authError.value = null
         _receiptModal.value = null
@@ -200,14 +205,27 @@ class LedgerViewModel(
     fun selectTab(tab: MainTab) {
         _selectedTab.value = tab
         _selectedPersonId.value = null
+        _showAccountManagement.value = false
     }
 
     fun openPerson(personId: String) {
+        _showAccountManagement.value = false
         _selectedPersonId.value = personId
     }
 
     fun closePerson() {
         _selectedPersonId.value = null
+    }
+
+    fun openAccountManagement() {
+        if (syncedCurrentUser.value?.canManageAccounts() == true) {
+            _selectedPersonId.value = null
+            _showAccountManagement.value = true
+        }
+    }
+
+    fun closeAccountManagement() {
+        _showAccountManagement.value = false
     }
 
     fun setSearchQuery(q: String) {
@@ -303,29 +321,32 @@ class LedgerViewModel(
 
     fun updateStaffAccount(
         targetAccount: StaffAccount,
-        newUsername: String,
-        newDisplayName: String,
+        newUsername: String?,
         newPasscode: String?,
-        active: Boolean,
-        onDone: () -> Unit,
+        onSuccess: () -> Unit,
+        onError: (String) -> Unit,
     ) {
         val operator = syncedCurrentUser.value ?: return
+        if (!operator.canManageAccounts()) {
+            onError("ليست لديك صلاحية إدارة الحسابات")
+            return
+        }
         viewModelScope.launch {
             _actionLoading.value = true
             val res = repository.updateStaffAccount(
                 operator = operator,
                 targetAccount = targetAccount,
                 newUsername = newUsername,
-                newDisplayName = newDisplayName,
                 newPasscode = newPasscode,
-                active = active,
             )
             _actionLoading.value = false
             res.onSuccess {
-                onDone()
-                _feedbackMessage.value = "تم تحديث بيانات الحساب"
+                onSuccess()
+                _feedbackMessage.value = "تم الحفظ بنجاح"
             }.onFailure { err ->
-                _feedbackMessage.value = err.message ?: "تعذر تحديث الحساب"
+                val msg = err.message ?: "تعذر حفظ التعديلات"
+                onError(msg)
+                _feedbackMessage.value = msg
             }
         }
     }

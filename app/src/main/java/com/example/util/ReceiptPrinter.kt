@@ -96,10 +96,10 @@ object ReceiptPrinter {
         val txType = tx.resolvedType()
         val isPayment = txType == TransactionType.PAYMENT
         val title = when (txType) {
-            TransactionType.DEBT -> "وَصلُ دَيْن"
-            TransactionType.PAYMENT -> "وَصلُ تَسْدِيدِ دَيْن"
-            TransactionType.REVERSAL_DEBT -> "إشْعَارُ تَصْحِيحِ دَيْن"
-            TransactionType.REVERSAL_PAYMENT -> "إشْعَارُ تَصْحِيحِ تَسْدِيد"
+            TransactionType.DEBT -> "وَصْلُ دَيْن"
+            TransactionType.PAYMENT -> "وَصْلُ تَسْدِيدِ دَيْن"
+            TransactionType.REVERSAL_DEBT -> "إِشْعَارُ تَصْحِيحِ دَيْن"
+            TransactionType.REVERSAL_PAYMENT -> "إِشْعَارُ تَصْحِيحِ تَسْدِيد"
         }
         val personRowLabel = if (isPayment) "استلمنا من السيد:" else "اسم الشخص:"
         val amountRowLabel = when (txType) {
@@ -107,12 +107,36 @@ object ReceiptPrinter {
             TransactionType.PAYMENT -> "مبلغ التسديد:"
             TransactionType.REVERSAL_DEBT, TransactionType.REVERSAL_PAYMENT -> "مبلغ التصحيح:"
         }
-        val balanceRowLabel = if (isPayment) "الباقي عليه بعد التسديد:" else "مجموع الباقي عليه:"
         val amountWords = ArabicFormatters.arabicNumberToWordsIqd(tx.amount)
         val receiptNo = ArabicFormatters.formatReceiptNumber(tx.receiptNumber)
         val dateStr = ArabicFormatters.formatDate(tx.createdAt)
         val timeStr = ArabicFormatters.formatTime(tx.createdAt)
         val operatorFull = "${tx.recordedByRole} ${tx.recordedByName}".trim()
+        val remainingClass = if (tx.balanceAfter > 0L) "val val-remaining" else "val val-paid"
+
+        val iconUser = """<svg class="ri" viewBox="0 0 24 24"><path fill="#0E4D31" d="M12 12a4 4 0 1 0-4-4 4 4 0 0 0 4 4Zm0 2c-3.33 0-8 1.67-8 5v2h16v-2c0-3.33-4.67-5-8-5Z"/></svg>"""
+        val iconCash = """<svg class="ri" viewBox="0 0 24 24"><path fill="#0E4D31" d="M3 6h18v12H3V6Zm2 2v8h14V8H5Zm7 1.5A2.5 2.5 0 1 1 9.5 12 2.5 2.5 0 0 1 12 9.5Z"/></svg>"""
+        val iconPen = """<svg class="ri" viewBox="0 0 24 24"><path fill="#0E4D31" d="m14.06 9.02.92.92L5.92 19H5v-.92l9.06-9.06M17.66 3c-.25 0-.51.1-.7.29l-1.83 1.83 3.75 3.75 1.83-1.83a1 1 0 0 0 0-1.41l-2.34-2.34c-.2-.2-.45-.29-.71-.29Z"/></svg>"""
+        val iconWallet = """<svg class="ri" viewBox="0 0 24 24"><path fill="#0E4D31" d="M21 7H5a2 2 0 0 1 0-4h14v2H5v1h16a1 1 0 0 1 1 1v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a3 3 0 0 1 3-3h14v2H5a1 1 0 0 0-1 1v14h16V7Zm-4 5a1.5 1.5 0 1 0 1.5 1.5A1.5 1.5 0 0 0 17 12Z"/></svg>"""
+        val iconCal = """<svg class="ri" viewBox="0 0 24 24"><path fill="#0E4D31" d="M7 2v2H5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2V2h-2v2H9V2H7Zm12 7H5V8h14v1Z"/></svg>"""
+        val iconClock = """<svg class="ri" viewBox="0 0 24 24"><path fill="#0E4D31" d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2Zm1 11h-4V7h2v4h2v2Z"/></svg>"""
+        val iconStaff = """<svg class="ri" viewBox="0 0 24 24"><path fill="#0E4D31" d="M10 12a4 4 0 1 0-4-4 4 4 0 0 0 4 4Zm0 2c-2.67 0-8 1.34-8 4v2h10v-2c0-1.1.45-2.06 1.24-2.85A11.4 11.4 0 0 0 10 14Zm10.3-1.4-4.24 4.24-2.12-2.12-1.41 1.41 3.53 3.54 5.66-5.66-1.42-1.41Z"/></svg>"""
+
+        val bookSvg = """
+          <svg width="64" height="48" viewBox="0 0 90 66" xmlns="http://www.w3.org/2000/svg">
+            <path d="M12 46 Q45 64 78 40" fill="none" stroke="#C59B27" stroke-width="2.4" stroke-linecap="round"/>
+            <path d="M68 42 Q76 28 84 36 Q75 45 68 42Z" fill="#C59B27"/>
+            <g transform="rotate(-12 45 30)">
+              <rect x="27" y="10" width="38" height="42" rx="4" fill="#F3EFE4" stroke="#C59B27" stroke-width="1"/>
+              <rect x="24" y="7" width="38" height="42" rx="4" fill="#0E4D31"/>
+              <rect x="29" y="7" width="5" height="42" fill="#C59B27"/>
+              <line x1="38" y1="18" x2="55" y2="18" stroke="#D9B24C" stroke-width="2" stroke-linecap="round"/>
+              <line x1="38" y1="24" x2="55" y2="24" stroke="#D9B24C" stroke-width="2" stroke-linecap="round"/>
+              <line x1="38" y1="30" x2="51" y2="30" stroke="#D9B24C" stroke-width="2" stroke-linecap="round"/>
+            </g>
+          </svg>
+        """.trimIndent()
+
         val duplicateBanner = if (isDuplicate) {
             """<div class="duplicate-stamp">★ نسخة ثانية ★</div>"""
         } else {
@@ -121,6 +145,7 @@ object ReceiptPrinter {
         val reasonRow = if (!tx.reversalReason.isNullOrBlank()) {
             """
             <div class="row">
+              $iconPen
               <span class="label">سبب التصحيح:</span>
               <span class="dots"></span>
               <span class="val">${escapeHtml(tx.reversalReason)}</span>
@@ -144,83 +169,135 @@ object ReceiptPrinter {
               width: 76mm;
               font-family: 'Segoe UI', Tahoma, Arial, sans-serif;
               color: #13241B;
-              background: #FFFFFF;
+              background: #FBF9F3;
+            }
+            .sheet {
+              background: #FBF9F3;
+              padding: 4px;
             }
             .outer-frame {
-              border: 2.5px solid #0A5C36;
-              padding: 4px;
-              background: #FFFFFF;
+              border: 1.8px solid #0E4D31;
+              padding: 3.5px;
+              background: #FBF9F3;
             }
             .inner-frame {
-              border: 1.5px solid #C59B27;
-              padding: 10px 9px;
+              border: 1.1px solid #C59B27;
+              padding: 10px 10px 12px;
               position: relative;
             }
+            .corner {
+              position: absolute;
+              width: 14px;
+              height: 14px;
+              border-color: #0E4D31;
+            }
+            .c-tr { top: 2px; right: 2px; border-top: 2px solid #0E4D31; border-right: 2px solid #0E4D31; border-top-right-radius: 6px; }
+            .c-tl { top: 2px; left: 2px; border-top: 2px solid #0E4D31; border-left: 2px solid #0E4D31; border-top-left-radius: 6px; }
+            .c-br { bottom: 2px; right: 2px; border-bottom: 2px solid #0E4D31; border-right: 2px solid #0E4D31; border-bottom-right-radius: 6px; }
+            .c-bl { bottom: 2px; left: 2px; border-bottom: 2px solid #0E4D31; border-left: 2px solid #0E4D31; border-bottom-left-radius: 6px; }
             .header {
               text-align: center;
-              margin-bottom: 8px;
+              margin-bottom: 6px;
             }
             .app-name {
-              font-size: 18px;
+              font-family: 'Amiri', 'Traditional Arabic', Georgia, serif;
+              font-size: 21px;
               font-weight: 800;
-              color: #0A5C36;
+              color: #0E4D31;
               margin: 0;
+              line-height: 1.2;
+            }
+            .sub-wrap {
+              display: flex;
+              align-items: center;
+              justify-content: center;
+              gap: 6px;
+              margin: 3px auto 8px;
+              width: 82%;
+            }
+            .sub-line {
+              flex: 1;
+              height: 1px;
+              background: #C59B27;
+              opacity: 0.65;
             }
             .app-sub {
               font-size: 10px;
-              color: #5A6E63;
-              margin: 2px 0 6px;
+              color: #13241B;
+              white-space: nowrap;
             }
-            .title-box {
+            .cartouche {
               display: inline-block;
-              border: 1.5px solid #C59B27;
-              background: #F4FAF6;
-              color: #0A5C36;
-              font-size: 17px;
+              background: #FFFFFF;
+              border: 1.6px solid #0E4D31;
+              box-shadow: inset 0 0 0 2px #FFFFFF, inset 0 0 0 3px #C59B27;
+              border-radius: 18px 4px 18px 4px;
+              padding: 6px 22px;
+              font-family: 'Amiri', 'Traditional Arabic', Georgia, serif;
+              font-size: 22px;
               font-weight: 800;
-              padding: 4px 18px;
-              border-radius: 16px;
-              margin: 4px 0;
+              color: #0E4D31;
+              margin: 2px 0;
+            }
+            .gold-arc {
+              width: 48%;
+              height: 2px;
+              margin: 4px auto 6px;
+              background: linear-gradient(90deg, transparent, #C59B27, transparent);
             }
             .duplicate-stamp {
-              margin: 6px auto 2px;
+              margin: 4px auto;
               display: inline-block;
-              border: 1.5px dashed #B91C1C;
+              border: 1.4px dashed #B91C1C;
               color: #B91C1C;
               background: #FEF2F2;
-              font-size: 12px;
+              font-size: 11px;
               font-weight: 800;
-              padding: 2px 12px;
+              padding: 2px 10px;
               border-radius: 8px;
             }
             .receipt-no {
-              margin: 6px auto 10px;
+              margin: 4px auto 12px;
               text-align: center;
               font-size: 12px;
               font-weight: 700;
-              color: #13241B;
             }
             .receipt-no span {
+              display: inline-block;
               border: 1px solid #C59B27;
-              padding: 2px 10px;
-              border-radius: 12px;
-              background: #FDF8E7;
+              padding: 3px 16px;
+              border-radius: 20px;
+              background: #F8F1DC;
+              color: #13241B;
+            }
+            .receipt-no b {
+              color: #C59B27;
+              margin: 0 5px;
+              font-size: 10px;
             }
             .row {
               display: flex;
-              align-items: baseline;
-              margin: 7px 0;
-              font-size: 12px;
+              align-items: center;
+              padding: 5px 0;
+              border-bottom: 1px solid rgba(197, 155, 39, 0.25);
+              font-size: 11.5px;
+            }
+            .ri {
+              width: 14px;
+              height: 14px;
+              margin-left: 5px;
+              flex-shrink: 0;
             }
             .label {
               font-weight: 700;
-              color: #0A5C36;
+              color: #0E4D31;
               white-space: nowrap;
             }
             .dots {
               flex: 1;
-              border-bottom: 1px dotted #9FB3A7;
+              border-bottom: 1px dotted #9FB0A5;
               margin: 0 5px;
+              height: 8px;
             }
             .val {
               font-weight: 700;
@@ -228,114 +305,189 @@ object ReceiptPrinter {
               text-align: left;
             }
             .val-amount {
-              font-size: 14px;
+              font-size: 13px;
               font-weight: 800;
-              color: #0A5C36;
             }
-            .words-box {
-              background: #F4F7F5;
-              border: 1px solid #D8E6DE;
-              border-radius: 6px;
-              padding: 5px 8px;
-              margin: 6px 0;
+            .val-remaining {
+              font-size: 13px;
+              font-weight: 800;
+              color: #8B1E1E;
+            }
+            .val-paid {
+              font-size: 13px;
+              font-weight: 800;
+              color: #0E4D31;
+            }
+            .mid-ornament {
+              display: flex;
+              align-items: center;
+              gap: 6px;
+              margin: 10px 0 8px;
+            }
+            .mid-ornament span {
+              flex: 1;
+              height: 1px;
+              background: rgba(197, 155, 39, 0.55);
+            }
+            .mid-ornament b {
+              color: #C59B27;
               font-size: 11px;
-              font-weight: 700;
-              color: #13241B;
-              text-align: center;
             }
             .sig-area {
-              margin-top: 14px;
+              margin-top: 6px;
               display: flex;
               justify-content: space-between;
               align-items: flex-end;
               font-size: 11px;
             }
-            .sig-line {
-              width: 55%;
-              text-align: center;
-              border-bottom: 1px dashed #64748B;
-              padding-bottom: 16px;
+            .sig-col {
+              width: 58%;
               font-weight: 700;
-              color: #5A6E63;
+              color: #13241B;
+            }
+            .sig-line {
+              margin-top: 16px;
+              border-bottom: 1px dotted #9FB0A5;
+              width: 90%;
             }
             .seal {
-              border: 1.5px solid #0A5C36;
-              color: #0A5C36;
-              border-radius: 10px;
-              padding: 4px 8px;
-              font-size: 10px;
+              text-align: center;
+              color: #0E4D31;
+              font-family: 'Amiri', 'Traditional Arabic', Georgia, serif;
               font-weight: 800;
+              font-size: 12px;
             }
-            .cut-line {
-              margin-top: 10px;
-              padding-top: 6px;
-              border-top: 1px dashed #94A3B8;
+            .seal-top {
+              color: #C59B27;
+              font-size: 10px;
+              letter-spacing: 1px;
+            }
+            .seal-line {
+              margin-top: 2px;
+              height: 1.5px;
+              background: #C59B27;
+              width: 64px;
+            }
+            .cut-row {
+              margin-top: 8px;
+              display: flex;
+              align-items: center;
+              gap: 4px;
+            }
+            .cut-dash {
+              flex: 1;
+              border-top: 1.2px dashed #9FB0A5;
+            }
+            .cut-scissors {
+              color: #0E4D31;
+              font-size: 13px;
+            }
+            .thank-you {
               text-align: center;
               font-size: 10px;
               color: #5A6E63;
+              padding: 4px 0 2px;
             }
           </style>
         </head>
         <body>
-          <div class="outer-frame">
-            <div class="inner-frame">
-              <div class="header">
-                <div class="app-name">Debt Register</div>
-                <div class="app-sub">لإدارة الديون بكل سهولة وتنظيم</div>
-                <div class="title-box">$title</div>
-                $duplicateBanner
+          <div class="sheet">
+            <div class="outer-frame">
+              <div class="inner-frame">
+                <div class="corner c-tr"></div>
+                <div class="corner c-tl"></div>
+                <div class="corner c-br"></div>
+                <div class="corner c-bl"></div>
+
+                <div class="header">
+                  $bookSvg
+                  <div class="app-name">سجل الديون</div>
+                  <div class="sub-wrap">
+                    <span class="sub-line"></span>
+                    <span class="app-sub">لإدارة الديون بكل سهولة</span>
+                    <span class="sub-line"></span>
+                  </div>
+                  <div class="cartouche">$title</div>
+                  <div class="gold-arc"></div>
+                  $duplicateBanner
+                </div>
+
+                <div class="receipt-no">
+                  <span>رقم الوصل: <b>◆</b> ${escapeHtml(receiptNo)}</span>
+                </div>
+
+                <div class="row">
+                  $iconUser
+                  <span class="label">$personRowLabel</span>
+                  <span class="dots"></span>
+                  <span class="val">${escapeHtml(tx.personName)}</span>
+                </div>
+
+                <div class="row">
+                  $iconCash
+                  <span class="label">$amountRowLabel</span>
+                  <span class="dots"></span>
+                  <span class="val val-amount">${escapeHtml(ArabicFormatters.formatIqd(tx.amount))}</span>
+                </div>
+
+                <div class="row">
+                  $iconPen
+                  <span class="label">المبلغ كتابة:</span>
+                  <span class="dots"></span>
+                  <span class="val" style="font-size:10.5px;">${escapeHtml(amountWords)}</span>
+                </div>
+
+                <div class="row">
+                  $iconWallet
+                  <span class="label">الباقي عليه:</span>
+                  <span class="dots"></span>
+                  <span class="$remainingClass">${escapeHtml(ArabicFormatters.formatIqd(tx.balanceAfter))}</span>
+                </div>
+
+                $reasonRow
+
+                <div class="row">
+                  $iconCal
+                  <span class="label">التاريخ:</span>
+                  <span class="dots"></span>
+                  <span class="val">$dateStr</span>
+                </div>
+
+                <div class="row">
+                  $iconClock
+                  <span class="label">الوقت:</span>
+                  <span class="dots"></span>
+                  <span class="val">$timeStr</span>
+                </div>
+
+                <div class="row">
+                  $iconStaff
+                  <span class="label">سجّله:</span>
+                  <span class="dots"></span>
+                  <span class="val">${escapeHtml(operatorFull)}</span>
+                </div>
+
+                <div class="mid-ornament"><span></span><b>❖</b><span></span></div>
+
+                <div class="sig-area">
+                  <div class="sig-col">
+                    التوقيع
+                    <div class="sig-line"></div>
+                  </div>
+                  <div class="seal">
+                    <div class="seal-top">❧ ❖ ❧</div>
+                    <div>سجل الديون</div>
+                    <div class="seal-line"></div>
+                  </div>
+                </div>
               </div>
-              <div class="receipt-no"><span>رقم الوصل: $receiptNo</span></div>
-
-              <div class="row">
-                <span class="label">$personRowLabel</span>
-                <span class="dots"></span>
-                <span class="val">${escapeHtml(tx.personName)}</span>
-              </div>
-
-              <div class="row">
-                <span class="label">$amountRowLabel</span>
-                <span class="dots"></span>
-                <span class="val val-amount">${escapeHtml(ArabicFormatters.formatIqd(tx.amount))}</span>
-              </div>
-
-              <div class="words-box">
-                المبلغ كتابة: ${escapeHtml(amountWords)}
-              </div>
-
-              <div class="row">
-                <span class="label">$balanceRowLabel</span>
-                <span class="dots"></span>
-                <span class="val">${escapeHtml(ArabicFormatters.formatIqd(tx.balanceAfter))}</span>
-              </div>
-
-              $reasonRow
-
-              <div class="row">
-                <span class="label">التاريخ:</span>
-                <span class="dots"></span>
-                <span class="val">$dateStr</span>
-              </div>
-
-              <div class="row">
-                <span class="label">الوقت:</span>
-                <span class="dots"></span>
-                <span class="val">$timeStr</span>
-              </div>
-
-              <div class="row">
-                <span class="label">سجّله:</span>
-                <span class="dots"></span>
-                <span class="val">${escapeHtml(operatorFull)}</span>
-              </div>
-
-              <div class="sig-area">
-                <div class="sig-line">التوقيع</div>
-                <div class="seal">Debt Register</div>
-              </div>
-
-              <div class="cut-line">✂ ─── شكراً لتعاملكم معنا ───</div>
             </div>
+
+            <div class="cut-row">
+              <div class="cut-dash"></div>
+              <span class="cut-scissors">✂</span>
+            </div>
+            <div class="thank-you">◆ شكراً لتعاملكم معنا ◆</div>
           </div>
         </body>
         </html>

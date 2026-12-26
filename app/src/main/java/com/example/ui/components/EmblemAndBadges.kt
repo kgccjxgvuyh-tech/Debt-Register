@@ -18,6 +18,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.Logout
+import androidx.compose.material.icons.filled.AdminPanelSettings
 import androidx.compose.material.icons.filled.CalendarToday
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Person
@@ -186,6 +187,7 @@ fun PersonInitialsAvatar(
 fun UserTopHeaderBar(
     operator: StaffAccount,
     onLogoutClick: () -> Unit,
+    onAccountManagementClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     Row(
@@ -196,6 +198,7 @@ fun UserTopHeaderBar(
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
         Row(
+            modifier = Modifier.weight(1f),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
@@ -220,31 +223,71 @@ fun UserTopHeaderBar(
                     text = "${operator.roleLabel}:",
                     style = MaterialTheme.typography.bodySmall,
                     color = TextSecondary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
                 Text(
                     text = operator.displayName,
                     style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
                     color = EmeraldDeep,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }
 
-        Surface(
-            shape = CircleShape,
-            color = SurfacePure,
-            shadowElevation = 2.dp,
-            modifier = Modifier.border(1.dp, SurfaceDivider, CircleShape),
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            IconButton(
-                onClick = onLogoutClick,
-                modifier = Modifier.testTag("logout_button"),
+            if (operator.canManageAccounts() && onAccountManagementClick != null) {
+                Surface(
+                    shape = RoundedCornerShape(24.dp),
+                    color = EmeraldSoft,
+                    shadowElevation = 1.dp,
+                    modifier = Modifier
+                        .border(1.dp, GoldRoyal.copy(alpha = 0.6f), RoundedCornerShape(24.dp))
+                        .clip(RoundedCornerShape(24.dp))
+                        .clickable(onClick = onAccountManagementClick)
+                        .testTag("top_account_management_button"),
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.AdminPanelSettings,
+                            contentDescription = "إدارة الحسابات",
+                            tint = EmeraldDeep,
+                            modifier = Modifier.size(20.dp),
+                        )
+                        Text(
+                            text = "إدارة الحسابات",
+                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                            color = EmeraldDeep,
+                        )
+                    }
+                }
+            }
+
+            Surface(
+                shape = CircleShape,
+                color = SurfacePure,
+                shadowElevation = 2.dp,
+                modifier = Modifier.border(1.dp, SurfaceDivider, CircleShape),
             ) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.Logout,
-                    contentDescription = "تسجيل الخروج",
-                    tint = EmeraldDeep,
-                    modifier = Modifier.size(22.dp),
-                )
+                IconButton(
+                    onClick = onLogoutClick,
+                    modifier = Modifier.testTag("logout_button"),
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.Logout,
+                        contentDescription = "تسجيل الخروج",
+                        tint = EmeraldDeep,
+                        modifier = Modifier.size(22.dp),
+                    )
+                }
             }
         }
     }

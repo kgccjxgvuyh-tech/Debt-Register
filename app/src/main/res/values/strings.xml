@@ -25,4 +25,9 @@
     <string name="duplicate_copy">نسخة ثانية</string>
     <string name="export_backup">تصدير نسخة احتياطية</string>
     <string name="logout">تسجيل الخروج</string>
+    <string name="account_management">إدارة الحسابات</string>
+    <string name="save_changes">حفظ</string>
+    <string name="saved_successfully">تم الحفظ بنجاح</string>
+    <string name="new_passcode_label">رمز دخول جديد</string>
+    <string name="fixed_name_note">الاسم ثابت ولا يتغير</string>
 </resources>

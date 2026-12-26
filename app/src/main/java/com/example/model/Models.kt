@@ -13,6 +13,7 @@ enum class StaffRoleType(
     val defaultRoleLabel: String,
     val canManageAccounts: Boolean,
     val canReverseTransactions: Boolean,
+    val isNameFixed: Boolean,
 ) {
     GENERAL_MANAGER(
         docId = "general_manager",
@@ -21,6 +22,7 @@ enum class StaffRoleType(
         defaultRoleLabel = "المدير العام",
         canManageAccounts = true,
         canReverseTransactions = true,
+        isNameFixed = true,
     ),
     EXECUTIVE_MANAGER(
         docId = "executive_manager",
@@ -29,6 +31,7 @@ enum class StaffRoleType(
         defaultRoleLabel = "المدير التنفيذي",
         canManageAccounts = true,
         canReverseTransactions = true,
+        isNameFixed = true,
     ),
     ADMIN_FIRST(
         docId = "admin_first",
@@ -37,6 +40,7 @@ enum class StaffRoleType(
         defaultRoleLabel = "إداري أول",
         canManageAccounts = false,
         canReverseTransactions = false,
+        isNameFixed = false,
     ),
     ADMIN_SECOND(
         docId = "admin_second",
@@ -45,6 +49,7 @@ enum class StaffRoleType(
         defaultRoleLabel = "إداري ثانٍ",
         canManageAccounts = false,
         canReverseTransactions = false,
+        isNameFixed = false,
     );
 
     companion object {
@@ -70,6 +75,7 @@ data class StaffAccount(
     fun resolvedRole(): StaffRoleType = StaffRoleType.fromRaw(roleType)
     fun canManageAccounts(): Boolean = resolvedRole().canManageAccounts
     fun canReverseTransactions(): Boolean = resolvedRole().canReverseTransactions
+    fun isNameFixed(): Boolean = resolvedRole().isNameFixed
 }
 
 @Keep

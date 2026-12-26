@@ -178,34 +178,41 @@ class LedgerRepository(private val db: FirebaseFirestore) {
     suspend fun updateStaffAccount(
         operator: StaffAccount,
         targetAccount: StaffAccount,
-        newUsername: String,
-        newDisplayName: String,
+        newUsername: String?,
         newPasscode: String?,
-        active: Boolean,
     ): Result<Unit> =
         try {
             check(operator.canManageAccounts()) { "ليست لديك صلاحية إدارة الحسابات" }
-            val usernameTrimmed = newUsername.trim()
-            val displayTrimmed = newDisplayName.trim()
-            require(usernameTrimmed.length in 2..60) { "اسم المستخدم يجب أن يكون بين 2 و 60 حرفاً" }
-            require(displayTrimmed.length in 2..60) { "الاسم الظاهر يجب أن يكون بين 2 و 60 حرفاً" }
+
+            val latestAccounts = staffCollection.get().await().toObjects(
+                StaffAccount::class.java,
+                DocumentSnapshot.ServerTimestampBehavior.ESTIMATE
+            )
+            val freshTarget = latestAccounts.firstOrNull { it.id == targetAccount.id } ?: targetAccount
+
+            val validated = AccountUpdateValidator.validate(
+                targetAccount = freshTarget,
+                allAccounts = latestAccounts,
+                requestedUsername = newUsername,
+                requestedPasscode = newPasscode,
+            ).getOrThrow()
 
             val updates = mutableMapOf<String, Any>(
-                "username" to usernameTrimmed,
-                "displayName" to displayTrimmed,
-                "active" to active,
+                "active" to true,
                 "updatedAt" to FieldValue.serverTimestamp(),
             )
-            val passTrimmed = newPasscode?.trim().orEmpty()
-            if (passTrimmed.isNotEmpty()) {
-                require(passTrimmed.length >= 4) { "الرمز الجديد يجب أن لا يقل عن 4 خانات" }
+            if (!freshTarget.isNameFixed() && validated.effectiveUsername != null) {
+                updates["username"] = validated.effectiveUsername
+                updates["displayName"] = validated.effectiveUsername
+            }
+            if (validated.newPasscode != null) {
                 val newSalt = PasscodeHasher.generateSaltHex()
-                val newHash = PasscodeHasher.hashPasscode(newSalt, passTrimmed)
+                val newHash = PasscodeHasher.hashPasscode(newSalt, validated.newPasscode)
                 updates["passcodeSalt"] = newSalt
                 updates["passcodeHash"] = newHash
             }
 
-            staffCollection.document(targetAccount.id).update(updates).await()
+            staffCollection.document(freshTarget.id).update(updates).await()
             Result.success(Unit)
         } catch (e: CancellationException) {
             throw e
@@ -213,6 +220,86 @@ class LedgerRepository(private val db: FirebaseFirestore) {
             handleFirestoreError(e, OperationType.UPDATE, "staff_accounts/${targetAccount.id}", operator.id)
             Result.failure(e)
         }
+
+    object AccountUpdateValidator {
+        data class ValidatedAccountUpdate(
+            val effectiveUsername: String?,
+            val newPasscode: String?,
+        )
+
+        fun validate(
+            targetAccount: StaffAccount,
+            allAccounts: List<StaffAccount>,
+            requestedUsername: String?,
+            requestedPasscode: String?,
+        ): Result<ValidatedAccountUpdate> {
+            val passTrimmed = requestedPasscode?.trim().orEmpty()
+            if (passTrimmed.isNotEmpty() && passTrimmed.length < 4) {
+                return Result.failure(IllegalArgumentException("رمز الدخول الجديد يجب أن لا يقل عن 4 خانات"))
+            }
+
+            if (targetAccount.isNameFixed()) {
+                val rawReqName = requestedUsername?.trim()?.replace(Regex("\\s+"), " ")
+                if (!rawReqName.isNullOrEmpty() &&
+                    ArabicFormatters.normalizeArabicName(rawReqName) !=
+                    ArabicFormatters.normalizeArabicName(targetAccount.username)
+                ) {
+                    return Result.failure(
+                        IllegalArgumentException("أسماء غسان وعبدالله ثابتة ولا يمكن تغييرها")
+                    )
+                }
+                if (passTrimmed.isEmpty()) {
+                    return Result.failure(
+                        IllegalArgumentException("يرجى إدخال رمز دخول جديد للحفظ")
+                    )
+                }
+                return Result.success(
+                    ValidatedAccountUpdate(
+                        effectiveUsername = null,
+                        newPasscode = passTrimmed,
+                    )
+                )
+            }
+
+            val cleanedName = (requestedUsername ?: targetAccount.username)
+                .trim()
+                .replace(Regex("\\s+"), " ")
+            if (cleanedName.length !in 2..60) {
+                return Result.failure(
+                    IllegalArgumentException("اسم المستخدم يجب أن يكون بين 2 و 60 حرفاً")
+                )
+            }
+
+            val normalizedCandidate = ArabicFormatters.normalizeArabicName(cleanedName)
+            val duplicate = allAccounts.firstOrNull { other ->
+                other.id != targetAccount.id &&
+                    (ArabicFormatters.normalizeArabicName(other.username) == normalizedCandidate ||
+                        ArabicFormatters.normalizeArabicName(other.displayName) == normalizedCandidate)
+            }
+            if (duplicate != null) {
+                return Result.failure(
+                    IllegalArgumentException(
+                        "اسم المستخدم «$cleanedName» مستخدم بالفعل لحساب آخر، يرجى اختيار اسم مختلف"
+                    )
+                )
+            }
+
+            val nameChanged = cleanedName != targetAccount.username.trim() ||
+                cleanedName != targetAccount.displayName.trim()
+            if (!nameChanged && passTrimmed.isEmpty()) {
+                return Result.failure(
+                    IllegalArgumentException("يرجى تعديل اسم المستخدم أو إدخال رمز دخول جديد للحفظ")
+                )
+            }
+
+            return Result.success(
+                ValidatedAccountUpdate(
+                    effectiveUsername = if (nameChanged) cleanedName else null,
+                    newPasscode = passTrimmed.ifEmpty { null },
+                )
+            )
+        }
+    }
 
     suspend fun addDebt(
         personName: String,

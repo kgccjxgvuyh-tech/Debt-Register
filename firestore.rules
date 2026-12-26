@@ -86,9 +86,14 @@ service cloud.firestore {
 
       allow update: if isAllowedStaffId(accountId) &&
                        incoming().roleType == existing().roleType &&
+                       incoming().roleLabel == existing().roleLabel &&
                        incoming().createdAt == existing().createdAt &&
+                       (
+                         !(accountId in ['general_manager', 'executive_manager']) ||
+                         (incoming().username == existing().username && incoming().displayName == existing().displayName)
+                       ) &&
                        isValidStaffAccount(incoming()) &&
-                       incoming().diff(existing()).affectedKeys().hasOnly(['username', 'displayName', 'roleLabel', 'passcodeSalt', 'passcodeHash', 'active', 'updatedAt']);
+                       incoming().diff(existing()).affectedKeys().hasOnly(['username', 'displayName', 'passcodeSalt', 'passcodeHash', 'active', 'updatedAt']);
 
       allow delete: if false;
     }

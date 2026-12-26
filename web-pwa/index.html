@@ -58,10 +58,30 @@
     .modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.45); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 50; }
     .modal-box { background: #fff; border-radius: 20px; padding: 18px; width: 100%; max-width: 440px; max-height: 90dvh; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; }
     .install-banner { background: var(--gold-soft); border: 1px solid var(--gold); border-radius: 14px; padding: 10px 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 10px 16px 0; }
-    .receipt-outer { border: 2.5px solid var(--emerald-deep); padding: 4px; }
-    .receipt-inner { border: 1.5px solid var(--gold); padding: 12px 10px; font-size: 12px; }
-    .receipt-row { display: flex; align-items: baseline; margin: 6px 0; }
-    .receipt-dots { flex: 1; border-bottom: 1px dotted #9FB3A7; margin: 0 6px; }
+    .receipt-sheet { background: #FBF9F3; padding: 6px; border-radius: 6px; }
+    .receipt-outer { border: 1.8px solid #0E4D31; padding: 3.5px; background: #FBF9F3; }
+    .receipt-inner { border: 1.1px solid #C59B27; padding: 12px 10px; font-size: 12px; position: relative; }
+    .receipt-corner { position: absolute; width: 14px; height: 14px; }
+    .rc-tr { top: 2px; right: 2px; border-top: 2px solid #0E4D31; border-right: 2px solid #0E4D31; border-top-right-radius: 6px; }
+    .rc-tl { top: 2px; left: 2px; border-top: 2px solid #0E4D31; border-left: 2px solid #0E4D31; border-top-left-radius: 6px; }
+    .rc-br { bottom: 2px; right: 2px; border-bottom: 2px solid #0E4D31; border-right: 2px solid #0E4D31; border-bottom-right-radius: 6px; }
+    .rc-bl { bottom: 2px; left: 2px; border-bottom: 2px solid #0E4D31; border-left: 2px solid #0E4D31; border-bottom-left-radius: 6px; }
+    .receipt-brand { font-family: 'Amiri', 'Traditional Arabic', Georgia, serif; font-size: 21px; font-weight: 800; color: #0E4D31; margin: 2px 0 0; }
+    .receipt-subwrap { display: flex; align-items: center; gap: 6px; width: 82%; margin: 2px auto 8px; }
+    .receipt-subline { flex: 1; height: 1px; background: rgba(197, 155, 39, 0.65); }
+    .receipt-sub { font-size: 10px; color: #13241B; white-space: nowrap; }
+    .receipt-cartouche { display: inline-block; background: #fff; border: 1.6px solid #0E4D31; box-shadow: inset 0 0 0 2px #fff, inset 0 0 0 3px #C59B27; border-radius: 18px 4px 18px 4px; padding: 6px 22px; font-family: 'Amiri', 'Traditional Arabic', Georgia, serif; font-size: 22px; font-weight: 800; color: #0E4D31; }
+    .receipt-arc { width: 48%; height: 2px; margin: 4px auto 6px; background: linear-gradient(90deg, transparent, #C59B27, transparent); }
+    .receipt-pill { display: inline-block; border: 1px solid #C59B27; background: #F8F1DC; padding: 3px 16px; border-radius: 20px; font-weight: 700; font-size: 12px; margin: 4px 0 10px; }
+    .receipt-row { display: flex; align-items: center; padding: 5px 0; border-bottom: 1px solid rgba(197, 155, 39, 0.25); font-size: 11.5px; }
+    .receipt-ri { width: 14px; height: 14px; margin-left: 5px; flex-shrink: 0; }
+    .receipt-dots { flex: 1; border-bottom: 1px dotted #9FB0A5; margin: 0 5px; height: 8px; }
+    .receipt-mid { display: flex; align-items: center; gap: 6px; margin: 10px 0 8px; }
+    .receipt-mid span { flex: 1; height: 1px; background: rgba(197, 155, 39, 0.55); }
+    .receipt-sig { display: flex; justify-content: space-between; align-items: flex-end; margin-top: 6px; font-size: 11.5px; }
+    .receipt-cut { display: flex; align-items: center; gap: 4px; margin-top: 8px; }
+    .receipt-cut-dash { flex: 1; border-top: 1.2px dashed #9FB0A5; }
+    .receipt-thank { text-align: center; font-size: 10px; color: #5A6E63; padding-top: 4px; }
     @media print {
       @page { size: 80mm auto; margin: 2mm; }
       body * { visibility: hidden; }
@@ -99,12 +119,15 @@
     </div>
 
     <div id="app-view" class="hidden" style="flex:1;display:flex;flex-direction:column;">
-      <header style="display:flex;justify-content:space-between;align-items:center;padding:12px 16px;">
-        <div>
+      <header style="display:flex;justify-content:space-between;align-items:center;padding:12px 16px;gap:8px;">
+        <div style="min-width:0;flex:1;">
           <div id="header-role" style="font-size:12px;color:var(--muted);"></div>
           <div id="header-name" style="font-size:18px;font-weight:800;color:var(--emerald-deep);"></div>
         </div>
-        <button id="logout-btn" class="btn btn-outline" style="width:auto;min-height:42px;padding:0 14px;font-size:13px;">خروج</button>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <button id="header-accounts-btn" class="btn btn-outline hidden" style="width:auto;min-height:44px;padding:0 12px;font-size:13px;background:var(--emerald-soft);border-color:var(--gold);">إدارة الحسابات</button>
+          <button id="logout-btn" class="btn btn-outline" style="width:auto;min-height:44px;padding:0 14px;font-size:13px;">خروج</button>
+        </div>
       </header>
       <main id="main-content" style="flex:1;padding:0 16px 16px;display:flex;flex-direction:column;gap:12px;"></main>
       <nav class="nav-bar">
@@ -175,6 +198,12 @@
         .replace(/[أإآ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه").toLowerCase();
     }
 
+    function generateSaltHex() {
+      const bytes = new Uint8Array(16);
+      crypto.getRandomValues(bytes);
+      return Array.from(bytes).map((b) => b.toString(16).padStart(2, "0")).join("");
+    }
+
     async function hashPasscode(saltHex, passcode) {
       const enc = new TextEncoder();
       let buf = enc.encode(`${saltHex}:${passcode}`);
@@ -186,6 +215,27 @@
 
     function fmt(n) { return `${Number(n || 0).toLocaleString("en-US")} د.ع`; }
     function fmtReceipt(n) { return String(Math.max(1, Number(n || 1))).padStart(5, "0"); }
+    function tsToDate(ts) {
+      if (!ts) return new Date();
+      if (typeof ts.toDate === "function") return ts.toDate();
+      if (ts instanceof Date) return ts;
+      return new Date();
+    }
+    function fmtDateStr(ts) {
+      const d = tsToDate(ts);
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, "0");
+      const day = String(d.getDate()).padStart(2, "0");
+      return `${y}/${m}/${day}`;
+    }
+    function fmtTimeStr(ts) {
+      const d = tsToDate(ts);
+      let h = d.getHours();
+      const min = String(d.getMinutes()).padStart(2, "0");
+      const suffix = h < 12 ? "صباحاً" : "مساءً";
+      h = h % 12 || 12;
+      return `${h}:${min} ${suffix}`;
+    }
 
     const ones = ["", "واحد", "اثنان", "ثلاثة", "أربعة", "خمسة", "ستة", "سبعة", "ثمانية", "تسعة", "عشرة", "أحد عشر", "اثنا عشر", "ثلاثة عشر", "أربعة عشر", "خمسة عشر", "ستة عشر", "سبعة عشر", "ثمانية عشر", "تسعة عشر"];
     const tens = ["", "", "عشرون", "ثلاثون", "أربعون", "خمسون", "ستون", "سبعون", "ثمانون", "تسعون"];
@@ -222,18 +272,58 @@
       return `${parts.join(" و")} دينار عراقي فقط لا غير`;
     }
 
+    const ACCOUNT_ORDER = ["general_manager", "executive_manager", "admin_first", "admin_second"];
+    function canManageAccounts(u) {
+      return Boolean(u && (u.roleType === "GENERAL_MANAGER" || u.roleType === "EXECUTIVE_MANAGER"));
+    }
+    function isNameFixed(acc) {
+      return acc.roleType === "GENERAL_MANAGER" || acc.roleType === "EXECUTIVE_MANAGER" ||
+        acc.id === "general_manager" || acc.id === "executive_manager";
+    }
+
     let currentUser = null;
+    let staffAccounts = [];
     let people = [];
     let transactions = [];
     let currentTab = "home";
     let searchTerm = "";
     let selectedPersonId = null;
+    let showAccountManagement = false;
+    let accountSuccessMsg = "";
+    let unsubStaff = null;
+    let unsubPeople = null;
+    let unsubTx = null;
 
     const loginView = document.getElementById("login-view");
     const appView = document.getElementById("app-view");
     const loginErr = document.getElementById("login-error");
     const mainContent = document.getElementById("main-content");
     const modalRoot = document.getElementById("modal-root");
+    const headerAccountsBtn = document.getElementById("header-accounts-btn");
+
+    function updateHeaderDisplay() {
+      if (!currentUser) return;
+      document.getElementById("header-role").textContent = `${currentUser.roleLabel}:`;
+      document.getElementById("header-name").textContent = currentUser.displayName;
+      if (canManageAccounts(currentUser)) headerAccountsBtn.classList.remove("hidden");
+      else headerAccountsBtn.classList.add("hidden");
+    }
+
+    function performLogout() {
+      if (unsubStaff) { unsubStaff(); unsubStaff = null; }
+      if (unsubPeople) { unsubPeople(); unsubPeople = null; }
+      if (unsubTx) { unsubTx(); unsubTx = null; }
+      currentUser = null;
+      staffAccounts = [];
+      people = [];
+      transactions = [];
+      selectedPersonId = null;
+      showAccountManagement = false;
+      accountSuccessMsg = "";
+      headerAccountsBtn.classList.add("hidden");
+      appView.classList.add("hidden");
+      loginView.classList.remove("hidden");
+    }
 
     document.getElementById("login-submit").addEventListener("click", async () => {
       loginErr.classList.add("hidden");
@@ -264,27 +354,52 @@
         return;
       }
       currentUser = matched;
-      document.getElementById("header-role").textContent = `${matched.roleLabel}:`;
-      document.getElementById("header-name").textContent = matched.displayName;
+      staffAccounts = accounts.sort((a, b) => ACCOUNT_ORDER.indexOf(a.id) - ACCOUNT_ORDER.indexOf(b.id));
+      currentTab = "home";
+      selectedPersonId = null;
+      showAccountManagement = false;
+      accountSuccessMsg = "";
+      updateHeaderDisplay();
       loginView.classList.add("hidden");
       appView.classList.remove("hidden");
 
-      onSnapshot(query(collection(db, "people"), orderBy("lastActivityAt", "desc")), (s) => {
+      unsubStaff = onSnapshot(collection(db, "staff_accounts"), (s) => {
+        staffAccounts = s.docs
+          .map((d) => ({ id: d.id, ...d.data() }))
+          .sort((a, b) => ACCOUNT_ORDER.indexOf(a.id) - ACCOUNT_ORDER.indexOf(b.id));
+        if (currentUser) {
+          const fresh = staffAccounts.find((a) => a.id === currentUser.id);
+          if (fresh && !fresh.active) {
+            performLogout();
+            return;
+          }
+          if (fresh) {
+            currentUser = fresh;
+            updateHeaderDisplay();
+          }
+        }
+        render();
+      });
+
+      unsubPeople = onSnapshot(query(collection(db, "people"), orderBy("lastActivityAt", "desc")), (s) => {
         people = s.docs.map((d) => ({ id: d.id, ...d.data() }));
         render();
       });
-      onSnapshot(query(collection(db, "transactions"), orderBy("receiptNumber", "desc")), (s) => {
+      unsubTx = onSnapshot(query(collection(db, "transactions"), orderBy("receiptNumber", "desc")), (s) => {
         transactions = s.docs.map((d) => ({ id: d.id, ...d.data() }));
         render();
       });
     });
 
-    document.getElementById("logout-btn").addEventListener("click", () => {
-      currentUser = null;
+    headerAccountsBtn.addEventListener("click", () => {
+      if (!canManageAccounts(currentUser)) return;
       selectedPersonId = null;
-      appView.classList.add("hidden");
-      loginView.classList.remove("hidden");
+      showAccountManagement = true;
+      accountSuccessMsg = "";
+      render();
     });
+
+    document.getElementById("logout-btn").addEventListener("click", performLogout);
 
     document.querySelectorAll(".nav-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
@@ -292,6 +407,8 @@
         btn.classList.add("active");
         currentTab = btn.dataset.tab;
         selectedPersonId = null;
+        showAccountManagement = false;
+        accountSuccessMsg = "";
         render();
       });
     });
@@ -443,50 +560,99 @@
       const box = document.createElement("div");
       box.className = "modal-box";
       const isPay = tx.type === "PAYMENT";
-      const title = isPay ? "وَصلُ تَسْدِيدِ دَيْن" : "وَصلُ دَيْن";
+      const title = tx.type === "PAYMENT" ? "وَصْلُ تَسْدِيدِ دَيْن" : (tx.type === "DEBT" ? "وَصْلُ دَيْن" : "إِشْعَارُ تَصْحِيح");
 
+      const sheet = document.createElement("div");
+      sheet.className = "receipt-sheet";
       const frame = document.createElement("div");
       frame.className = "receipt-outer";
       const inner = document.createElement("div");
       inner.className = "receipt-inner";
 
+      ["rc-tr", "rc-tl", "rc-br", "rc-bl"].forEach((cls) => {
+        const c = document.createElement("div"); c.className = `receipt-corner ${cls}`;
+        inner.appendChild(c);
+      });
+
       const hdr = document.createElement("div");
       hdr.style.textAlign = "center";
-      const appNm = document.createElement("div"); appNm.style.cssText = "font-size:18px;font-weight:800;color:var(--emerald-deep);"; appNm.textContent = "Debt Register";
-      const rTitle = document.createElement("div"); rTitle.style.cssText = "display:inline-block;border:1.5px solid var(--gold);background:var(--mint-bg);padding:4px 16px;border-radius:14px;font-size:16px;font-weight:800;margin:6px 0;color:var(--emerald-deep);"; rTitle.textContent = title;
-      hdr.append(appNm, rTitle);
+      const bookWrap = document.createElement("div");
+      bookWrap.innerHTML = `<svg width="62" height="46" viewBox="0 0 90 66" xmlns="http://www.w3.org/2000/svg"><path d="M12 46 Q45 64 78 40" fill="none" stroke="#C59B27" stroke-width="2.4" stroke-linecap="round"/><path d="M68 42 Q76 28 84 36 Q75 45 68 42Z" fill="#C59B27"/><g transform="rotate(-12 45 30)"><rect x="27" y="10" width="38" height="42" rx="4" fill="#F3EFE4" stroke="#C59B27" stroke-width="1"/><rect x="24" y="7" width="38" height="42" rx="4" fill="#0E4D31"/><rect x="29" y="7" width="5" height="42" fill="#C59B27"/><line x1="38" y1="18" x2="55" y2="18" stroke="#D9B24C" stroke-width="2" stroke-linecap="round"/><line x1="38" y1="24" x2="55" y2="24" stroke="#D9B24C" stroke-width="2" stroke-linecap="round"/><line x1="38" y1="30" x2="51" y2="30" stroke="#D9B24C" stroke-width="2" stroke-linecap="round"/></g></svg>`;
+      const appNm = document.createElement("div"); appNm.className = "receipt-brand"; appNm.textContent = "سجل الديون";
+      const subWrap = document.createElement("div"); subWrap.className = "receipt-subwrap";
+      subWrap.innerHTML = `<span class="receipt-subline"></span><span class="receipt-sub">لإدارة الديون بكل سهولة</span><span class="receipt-subline"></span>`;
+      const rTitle = document.createElement("div"); rTitle.className = "receipt-cartouche"; rTitle.textContent = title;
+      const arc = document.createElement("div"); arc.className = "receipt-arc";
+      hdr.append(bookWrap, appNm, subWrap, rTitle, arc);
+
       if (isDup) {
         const dup = document.createElement("div");
-        dup.style.cssText = "color:var(--red);font-weight:800;border:1px dashed var(--red);padding:2px 10px;border-radius:8px;display:inline-block;margin:4px;";
+        dup.style.cssText = "color:var(--red);font-weight:800;border:1px dashed var(--red);padding:2px 10px;border-radius:8px;display:inline-block;margin:4px;font-size:11px;";
         dup.textContent = "★ نسخة ثانية ★";
         hdr.appendChild(dup);
       }
-      const noDiv = document.createElement("div"); noDiv.style.fontWeight = "700"; noDiv.textContent = `رقم الوصل: ${fmtReceipt(tx.receiptNumber)}`;
-      hdr.appendChild(noDiv);
+      const noWrap = document.createElement("div");
+      const noPill = document.createElement("span"); noPill.className = "receipt-pill";
+      noPill.textContent = `رقم الوصل: ◆ ${fmtReceipt(tx.receiptNumber)}`;
+      noWrap.appendChild(noPill);
+      hdr.appendChild(noWrap);
       inner.appendChild(hdr);
 
+      const svgs = {
+        user: `<svg class="receipt-ri" viewBox="0 0 24 24"><path fill="#0E4D31" d="M12 12a4 4 0 1 0-4-4 4 4 0 0 0 4 4Zm0 2c-3.33 0-8 1.67-8 5v2h16v-2c0-3.33-4.67-5-8-5Z"/></svg>`,
+        cash: `<svg class="receipt-ri" viewBox="0 0 24 24"><path fill="#0E4D31" d="M3 6h18v12H3V6Zm2 2v8h14V8H5Zm7 1.5A2.5 2.5 0 1 1 9.5 12 2.5 2.5 0 0 1 12 9.5Z"/></svg>`,
+        pen: `<svg class="receipt-ri" viewBox="0 0 24 24"><path fill="#0E4D31" d="m14.06 9.02.92.92L5.92 19H5v-.92l9.06-9.06M17.66 3c-.25 0-.51.1-.7.29l-1.83 1.83 3.75 3.75 1.83-1.83a1 1 0 0 0 0-1.41l-2.34-2.34c-.2-.2-.45-.29-.71-.29Z"/></svg>`,
+        wallet: `<svg class="receipt-ri" viewBox="0 0 24 24"><path fill="#0E4D31" d="M21 7H5a2 2 0 0 1 0-4h14v2H5v1h16a1 1 0 0 1 1 1v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a3 3 0 0 1 3-3h14v2H5a1 1 0 0 0-1 1v14h16V7Z"/></svg>`,
+        cal: `<svg class="receipt-ri" viewBox="0 0 24 24"><path fill="#0E4D31" d="M7 2v2H5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2V2h-2v2H9V2H7Zm12 7H5V8h14v1Z"/></svg>`,
+        clock: `<svg class="receipt-ri" viewBox="0 0 24 24"><path fill="#0E4D31" d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2Zm1 11h-4V7h2v4h2v2Z"/></svg>`,
+        staff: `<svg class="receipt-ri" viewBox="0 0 24 24"><path fill="#0E4D31" d="M10 12a4 4 0 1 0-4-4 4 4 0 0 0 4 4Zm0 2c-2.67 0-8 1.34-8 4v2h10v-2c0-1.1.45-2.06 1.24-2.85A11.4 11.4 0 0 0 10 14Zm10.3-1.4-4.24 4.24-2.12-2.12-1.41 1.41 3.53 3.54 5.66-5.66-1.42-1.41Z"/></svg>`
+      };
+
       const rows = [
-        [isPay ? "استلمنا من السيد:" : "اسم الشخص:", tx.personName],
-        [isPay ? "مبلغ التسديد:" : "مبلغ الدين:", fmt(tx.amount)],
-        ["المبلغ كتابة:", tafqeetIqd(tx.amount)],
-        [isPay ? "الباقي عليه بعد التسديد:" : "مجموع الباقي عليه:", fmt(tx.balanceAfter)],
-        ["سجّله:", `${tx.recordedByRole} ${tx.recordedByName}`]
+        [svgs.user, isPay ? "استلمنا من السيد:" : "اسم الشخص:", tx.personName, "#13241B", false],
+        [svgs.cash, isPay ? "مبلغ التسديد:" : "مبلغ الدين:", fmt(tx.amount), "#13241B", true],
+        [svgs.pen, "المبلغ كتابة:", tafqeetIqd(tx.amount), "#13241B", false],
+        [svgs.wallet, "الباقي عليه:", fmt(tx.balanceAfter), (tx.balanceAfter || 0) > 0 ? "#8B1E1E" : "#0E4D31", true],
+        [svgs.cal, "التاريخ:", fmtDateStr(tx.createdAt), "#13241B", false],
+        [svgs.clock, "الوقت:", fmtTimeStr(tx.createdAt), "#13241B", false],
+        [svgs.staff, "سجّله:", `${tx.recordedByRole} ${tx.recordedByName}`, "#13241B", false]
       ];
-      rows.forEach(([k, v]) => {
+      rows.forEach(([ic, k, v, col, bold]) => {
         const r = document.createElement("div"); r.className = "receipt-row";
-        const kl = document.createElement("strong"); kl.style.color = "var(--emerald-deep)"; kl.textContent = k;
+        const icSpan = document.createElement("span"); icSpan.innerHTML = ic;
+        const kl = document.createElement("strong"); kl.style.cssText = "color:#0E4D31;white-space:nowrap;"; kl.textContent = k;
         const dt = document.createElement("span"); dt.className = "receipt-dots";
-        const vl = document.createElement("span"); vl.style.fontWeight = "700"; vl.textContent = v;
-        r.append(kl, dt, vl);
+        const vl = document.createElement("span"); vl.style.cssText = `font-weight:${bold ? "800" : "700"};color:${col};`; vl.textContent = v;
+        r.append(icSpan, kl, dt, vl);
         inner.appendChild(r);
       });
 
+      const mid = document.createElement("div"); mid.className = "receipt-mid";
+      mid.innerHTML = `<span></span><b style="color:#C59B27;font-size:11px;">❖</b><span></span>`;
+      inner.appendChild(mid);
+
+      const sig = document.createElement("div"); sig.className = "receipt-sig";
+      const sigL = document.createElement("div"); sigL.style.cssText = "width:58%;font-weight:700;";
+      sigL.textContent = "التوقيع";
+      const sigLine = document.createElement("div"); sigLine.style.cssText = "margin-top:16px;border-bottom:1px dotted #9FB0A5;width:90%;";
+      sigL.appendChild(sigLine);
+      const seal = document.createElement("div"); seal.style.cssText = "text-align:center;color:#0E4D31;font-family:'Amiri','Traditional Arabic',Georgia,serif;font-weight:800;font-size:12px;";
+      seal.innerHTML = `<div style="color:#C59B27;font-size:10px;">❧ ❖ ❧</div><div>سجل الديون</div><div style="margin-top:2px;height:1.5px;background:#C59B27;width:64px;"></div>`;
+      sig.append(sigL, seal);
+      inner.appendChild(sig);
+
       frame.appendChild(inner);
+
+      const cutRow = document.createElement("div"); cutRow.className = "receipt-cut";
+      cutRow.innerHTML = `<div class="receipt-cut-dash"></div><span style="color:#0E4D31;font-size:13px;">✂</span>`;
+      const thank = document.createElement("div"); thank.className = "receipt-thank"; thank.textContent = "◆ شكراً لتعاملكم معنا ◆";
+
+      sheet.append(frame, cutRow, thank);
 
       const printBtn = document.createElement("button"); printBtn.className = "btn btn-primary"; printBtn.textContent = "طباعة الوصل";
       printBtn.onclick = async () => {
         const printArea = document.getElementById("print-area");
-        printArea.replaceChildren(frame.cloneNode(true));
+        printArea.replaceChildren(sheet.cloneNode(true));
         window.print();
         if (tx.id) {
           await updateDoc(doc(db, "transactions", tx.id), { printCount: increment(1), lastPrintedAt: serverTimestamp() }).catch(() => {});
@@ -495,13 +661,220 @@
       const closeBtn = document.createElement("button"); closeBtn.className = "btn btn-outline"; closeBtn.textContent = "إغلاق";
       closeBtn.onclick = closeModal;
 
-      box.append(frame, printBtn, closeBtn);
+      box.append(sheet, printBtn, closeBtn);
+      modalRoot.replaceChildren(box);
+      modalRoot.classList.remove("hidden");
+    }
+
+    function openWarningModal(message) {
+      const box = document.createElement("div");
+      box.className = "modal-box";
+      const h = document.createElement("h3"); h.textContent = "تنبيه"; h.style.cssText = "margin:0;color:var(--red);";
+      const p = document.createElement("div"); p.style.fontSize = "14px"; p.textContent = message;
+      const okBtn = document.createElement("button"); okBtn.className = "btn btn-primary"; okBtn.textContent = "حسناً";
+      okBtn.onclick = closeModal;
+      box.append(h, p, okBtn);
+      modalRoot.replaceChildren(box);
+      modalRoot.classList.remove("hidden");
+    }
+
+    function openConfirmAccountModal(acc, newUsername, newPasscode, onSuccessResetPass) {
+      const box = document.createElement("div");
+      box.className = "modal-box";
+      const h = document.createElement("h3"); h.textContent = "تأكيد الحفظ"; h.style.cssText = "margin:0;color:var(--emerald-deep);";
+      const p = document.createElement("div"); p.style.fontSize = "14px";
+      p.textContent = `هل أنت متأكد من حفظ التعديلات على حساب (${acc.roleLabel}: ${acc.displayName})؟`;
+      const details = document.createElement("div"); details.style.cssText = "font-size:13px;color:var(--emerald-deep);font-weight:700;";
+      const notes = [];
+      if (!isNameFixed(acc) && newUsername && newUsername !== acc.username.trim()) {
+        notes.push(`• اسم المستخدم الجديد: ${newUsername}`);
+      }
+      if (newPasscode) {
+        notes.push("• سيتم تعيين رمز الدخول الجديد فوراً وإلغاء الرمز القديم.");
+      }
+      if (acc.id === currentUser.id) {
+        notes.push("• ستبقى مسجلاً للدخول في حسابك بعد تحديث الرمز.");
+      }
+      notes.forEach((n) => {
+        const line = document.createElement("div");
+        line.textContent = n;
+        details.appendChild(line);
+      });
+
+      const errDiv = document.createElement("div"); errDiv.style.cssText = "color:var(--red);font-size:13px;";
+      const confirmBtn = document.createElement("button"); confirmBtn.className = "btn btn-primary"; confirmBtn.textContent = "تأكيد الحفظ";
+      const cancelBtn = document.createElement("button"); cancelBtn.className = "btn btn-outline"; cancelBtn.textContent = "إلغاء";
+      cancelBtn.onclick = closeModal;
+
+      confirmBtn.onclick = async () => {
+        confirmBtn.disabled = true;
+        try {
+          // Live duplicate check against Firestore before write
+          const snap = await getDocs(collection(db, "staff_accounts"));
+          const latest = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+          const updates = { active: true, updatedAt: serverTimestamp() };
+          if (!isNameFixed(acc) && newUsername) {
+            const norm = normAr(newUsername);
+            const dup = latest.find((o) => o.id !== acc.id && (normAr(o.username) === norm || normAr(o.displayName) === norm));
+            if (dup) {
+              closeModal();
+              openWarningModal(`اسم المستخدم «${newUsername}» مستخدم بالفعل لحساب آخر، يرجى اختيار اسم مختلف`);
+              return;
+            }
+            updates.username = newUsername;
+            updates.displayName = newUsername;
+          }
+          if (newPasscode) {
+            const salt = generateSaltHex();
+            const hash = await hashPasscode(salt, newPasscode);
+            updates.passcodeSalt = salt;
+            updates.passcodeHash = hash;
+          }
+          await updateDoc(doc(db, "staff_accounts", acc.id), updates);
+          onSuccessResetPass();
+          accountSuccessMsg = "تم الحفظ بنجاح";
+          closeModal();
+          render();
+        } catch (e) {
+          errDiv.textContent = e.message || "تعذر حفظ التعديلات";
+          confirmBtn.disabled = false;
+        }
+      };
+
+      box.append(h, p, details, errDiv, confirmBtn, cancelBtn);
       modalRoot.replaceChildren(box);
       modalRoot.classList.remove("hidden");
     }
 
     function render() {
       mainContent.replaceChildren();
+      if (showAccountManagement && canManageAccounts(currentUser)) {
+        const backBtn = document.createElement("button");
+        backBtn.className = "btn btn-outline";
+        backBtn.textContent = "رجوع";
+        backBtn.onclick = () => { showAccountManagement = false; accountSuccessMsg = ""; render(); };
+
+        const titleCard = document.createElement("div");
+        titleCard.className = "card";
+        titleCard.style.cssText = "background:var(--gold-soft);border-color:var(--gold);";
+        const tcTitle = document.createElement("div");
+        tcTitle.style.cssText = "font-size:17px;font-weight:800;color:var(--emerald-deep);margin-bottom:4px;";
+        tcTitle.textContent = "إدارة الحسابات";
+        const tcDesc = document.createElement("div");
+        tcDesc.style.cssText = "font-size:12px;color:var(--text);";
+        tcDesc.textContent = "أسماء المدير العام (غسان) والمدير التنفيذي (عبدالله) ثابتة ولا تتغير، مع إمكانية تعديل رموز جميع الحسابات وأسماء الإداريين الاثنين فقط.";
+        titleCard.append(tcTitle, tcDesc);
+
+        mainContent.append(backBtn, titleCard);
+
+        if (accountSuccessMsg) {
+          const okBox = document.createElement("div");
+          okBox.className = "card";
+          okBox.style.cssText = "background:var(--emerald-soft);border-color:var(--emerald-primary);color:var(--emerald-deep);font-weight:800;text-align:center;";
+          okBox.textContent = accountSuccessMsg;
+          mainContent.appendChild(okBox);
+        }
+
+        staffAccounts.forEach((acc) => {
+          const fixed = isNameFixed(acc);
+          const card = document.createElement("div");
+          card.className = "card";
+          card.style.cssText = `display:flex;flex-direction:column;gap:10px;${fixed ? "border-color:var(--gold);" : ""}`;
+
+          const top = document.createElement("div");
+          top.style.cssText = "display:flex;justify-content:space-between;align-items:center;";
+          const titleBox = document.createElement("div");
+          const rLbl = document.createElement("div");
+          rLbl.style.cssText = "font-weight:800;color:var(--emerald-deep);";
+          rLbl.textContent = acc.roleLabel || "";
+          const cName = document.createElement("div");
+          cName.style.cssText = "font-size:12px;color:var(--muted);";
+          cName.textContent = `الاسم الحالي: ${acc.displayName || ""}`;
+          titleBox.append(rLbl, cName);
+
+          const tag = document.createElement("span");
+          tag.className = "badge-paid";
+          tag.style.background = fixed ? "var(--gold-soft)" : "var(--mint-bg)";
+          tag.textContent = fixed ? "اسم ثابت" : "قابل للتعديل";
+          top.append(titleBox, tag);
+          card.appendChild(top);
+
+          let nameInput = null;
+          if (fixed) {
+            const lockedBox = document.createElement("div");
+            lockedBox.style.cssText = "background:var(--mint-bg);border:1px solid var(--border);border-radius:12px;padding:10px 14px;display:flex;justify-content:space-between;align-items:center;";
+            const lInfo = document.createElement("div");
+            const lSub = document.createElement("div");
+            lSub.style.cssText = "font-size:11px;color:var(--muted);";
+            lSub.textContent = "اسم المستخدم";
+            const lVal = document.createElement("div");
+            lVal.style.cssText = "font-weight:800;color:var(--emerald-deep);";
+            lVal.textContent = acc.username || "";
+            lInfo.append(lSub, lVal);
+            const lBadge = document.createElement("span");
+            lBadge.style.cssText = "font-size:12px;font-weight:700;color:var(--emerald-primary);";
+            lBadge.textContent = "ثابت";
+            lockedBox.append(lInfo, lBadge);
+            card.appendChild(lockedBox);
+          } else {
+            const nl = document.createElement("label"); nl.style.cssText = "font-size:12px;font-weight:700;"; nl.textContent = "اسم المستخدم";
+            nameInput = document.createElement("input");
+            nameInput.className = "input";
+            nameInput.value = acc.username || "";
+            nameInput.placeholder = "اسم المستخدم";
+            card.append(nl, nameInput);
+          }
+
+          const pl = document.createElement("label"); pl.style.cssText = "font-size:12px;font-weight:700;"; pl.textContent = "رمز دخول جديد";
+          const passInput = document.createElement("input");
+          passInput.className = "input";
+          passInput.type = "password";
+          passInput.placeholder = "أدخل الرمز الجديد (4 خانات فأكثر)";
+          card.append(pl, passInput);
+
+          const saveBtn = document.createElement("button");
+          saveBtn.className = "btn btn-primary";
+          saveBtn.textContent = "حفظ";
+          saveBtn.onclick = () => {
+            accountSuccessMsg = "";
+            const newPass = passInput.value.trim();
+            if (newPass && newPass.length < 4) {
+              openWarningModal("رمز الدخول الجديد يجب أن لا يقل عن 4 خانات");
+              return;
+            }
+            if (fixed) {
+              if (!newPass) {
+                openWarningModal("يرجى إدخال رمز دخول جديد للحفظ");
+                return;
+              }
+              openConfirmAccountModal(acc, null, newPass, () => { passInput.value = ""; });
+              return;
+            }
+
+            const cleanedName = (nameInput.value || "").trim().replace(/\s+/g, " ");
+            if (cleanedName.length < 2 || cleanedName.length > 60) {
+              openWarningModal("اسم المستخدم يجب أن يكون بين 2 و 60 حرفاً");
+              return;
+            }
+            const norm = normAr(cleanedName);
+            const dup = staffAccounts.find((o) => o.id !== acc.id && (normAr(o.username) === norm || normAr(o.displayName) === norm));
+            if (dup) {
+              openWarningModal(`اسم المستخدم «${cleanedName}» مستخدم بالفعل لحساب آخر، يرجى اختيار اسم مختلف`);
+              return;
+            }
+            const nameChanged = cleanedName !== (acc.username || "").trim() || cleanedName !== (acc.displayName || "").trim();
+            if (!nameChanged && !newPass) {
+              openWarningModal("يرجى تعديل اسم المستخدم أو إدخال رمز دخول جديد للحفظ");
+              return;
+            }
+            openConfirmAccountModal(acc, nameChanged ? cleanedName : null, newPass || null, () => { passInput.value = ""; });
+          };
+          card.appendChild(saveBtn);
+          mainContent.appendChild(card);
+        });
+        return;
+      }
+
       if (selectedPersonId) {
         const person = people.find((p) => p.id === selectedPersonId);
         if (!person) { selectedPersonId = null; render(); return; }
@@ -591,6 +964,19 @@
         const info = document.createElement("div"); info.className = "card";
         info.textContent = `Debt Register • ${currentUser?.displayName || ""} (${currentUser?.roleLabel || ""}) — متصل بقاعدة البيانات السحابية المشتركة.`;
         mainContent.appendChild(info);
+
+        if (canManageAccounts(currentUser)) {
+          const mgrCard = document.createElement("div");
+          mgrCard.className = "card";
+          mgrCard.style.cssText = "background:var(--gold-soft);border-color:var(--gold);display:flex;flex-direction:column;gap:10px;";
+          mgrCard.innerHTML = `<div style="font-weight:800;color:var(--emerald-deep);font-size:16px;">إدارة الحسابات</div><div style="font-size:12px;color:var(--text);">تعديل أسماء الإداريين الاثنين وتغيير رموز الدخول لجميع الحسابات الأربعة.</div>`;
+          const openBtn = document.createElement("button");
+          openBtn.className = "btn btn-dark";
+          openBtn.textContent = "إدارة الحسابات";
+          openBtn.onclick = () => { selectedPersonId = null; showAccountManagement = true; accountSuccessMsg = ""; render(); };
+          mgrCard.appendChild(openBtn);
+          mainContent.appendChild(mgrCard);
+        }
       }
     }
   </script>

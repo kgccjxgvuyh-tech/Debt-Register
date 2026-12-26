@@ -53,6 +53,48 @@ test("Staff accounts: allows only the 4 fixed IDs and rejects 5th or deletion", 
     })
   );
 
+  // Allow manager passcode update while keeping name fixed
+  await assertSucceeds(
+    db.collection("staff_accounts").doc("general_manager").update({
+      passcodeSalt: "fedcba9876543210fedcba9876543210",
+      passcodeHash: "c".repeat(64),
+      updatedAt: new Date(Date.now() - 500),
+    })
+  );
+
+  // Reject renaming general_manager
+  await assertFails(
+    db.collection("staff_accounts").doc("general_manager").update({
+      username: "اسم اخر",
+      displayName: "اسم اخر",
+      updatedAt: new Date(Date.now() - 400),
+    })
+  );
+
+  // Allow creating admin_first and renaming username/passcode
+  await assertSucceeds(
+    db.collection("staff_accounts").doc("admin_first").set({
+      username: "إداري أول",
+      displayName: "إداري أول",
+      roleLabel: "إداري أول",
+      roleType: "ADMIN_FIRST",
+      passcodeSalt: "0123456789abcdef0123456789abcdef",
+      passcodeHash: "d".repeat(64),
+      active: true,
+      createdAt: now,
+      updatedAt: now,
+    })
+  );
+  await assertSucceeds(
+    db.collection("staff_accounts").doc("admin_first").update({
+      username: "مصطفى",
+      displayName: "مصطفى",
+      passcodeSalt: "fedcba9876543210fedcba9876543210",
+      passcodeHash: "e".repeat(64),
+      updatedAt: new Date(Date.now() - 300),
+    })
+  );
+
   // Reject 5th unauthorized staff account
   await assertFails(
     db.collection("staff_accounts").doc("yard_staff").set({
