@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">برنامج الديون</string>
+    <string name="app_name">Debt Register</string>
     <string name="app_subtitle">إدارة الديون بكل سهولة وتنظيم</string>
     <string name="currency_iqd">د.ع</string>
     <string name="login_title">تسجيل الدخول</string>

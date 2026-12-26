@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Debt Register</title>
+  <meta name="theme-color" content="#0A5C36" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Debt Register" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+  <style>
+    :root {
+      --emerald-deep: #0A5C36;
+      --emerald-primary: #0F7444;
+      --emerald-bright: #158A52;
+      --emerald-soft: #E7F5ED;
+      --mint-bg: #F2FAF5;
+      --gold: #C59B27;
+      --gold-soft: #FDF8E7;
+      --bg: #F5F8F6;
+      --surface: #FFFFFF;
+      --border: #E2ECE6;
+      --text: #13241B;
+      --muted: #5A6E63;
+      --red: #D9383A;
+      --red-soft: #FDECEC;
+    }
+    * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Arial, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); min-height: 100dvh; display: flex; justify-content: center; }
+    .app-shell { width: 100%; max-width: 580px; min-height: 100dvh; display: flex; flex-direction: column; background: var(--bg); }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 18px; padding: 14px; box-shadow: 0 2px 8px rgba(10, 92, 54, 0.05); }
+    .btn { min-height: 50px; border-radius: 15px; border: none; font-size: 15px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 0 16px; }
+    .btn-primary { background: linear-gradient(135deg, var(--emerald-bright), var(--emerald-deep)); color: #fff; width: 100%; }
+    .btn-dark { background: var(--emerald-deep); color: #fff; width: 100%; }
+    .btn-outline { background: #fff; color: var(--emerald-deep); border: 1.5px solid var(--emerald-primary); width: 100%; }
+    .input { width: 100%; min-height: 48px; border-radius: 14px; border: 1.5px solid var(--border); padding: 10px 14px; font-size: 15px; background: #fff; color: var(--text); outline: none; }
+    .input:focus { border-color: var(--emerald-primary); }
+    .login-wrap { padding: 28px 20px; display: flex; flex-direction: column; align-items: center; gap: 14px; margin: auto 0; }
+    .logo-img { width: 88px; height: 88px; border-radius: 22px; box-shadow: 0 8px 20px rgba(10,92,54,0.18); }
+    .title { font-size: 28px; font-weight: 800; color: var(--emerald-deep); margin: 4px 0 0; }
+    .subtitle { font-size: 13px; color: var(--muted); margin: 0 0 8px; }
+    .summary-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .stat-box { border-radius: 14px; padding: 10px 6px; text-align: center; background: var(--mint-bg); border: 1px solid var(--border); }
+    .stat-box.highlight { background: linear-gradient(180deg, var(--emerald-bright), var(--emerald-deep)); color: #fff; border: none; }
+    .stat-label { font-size: 11px; color: var(--muted); }
+    .stat-box.highlight .stat-label { color: rgba(255,255,255,0.9); }
+    .stat-val { font-size: 14px; font-weight: 800; margin-top: 4px; }
+    .nav-bar { position: sticky; bottom: 0; background: #fff; border-top: 1px solid var(--border); display: grid; grid-template-columns: repeat(4, 1fr); padding: 6px 4px calc(6px + env(safe-area-inset-bottom)); }
+    .nav-btn { background: none; border: none; padding: 9px 4px; font-size: 12px; font-weight: 700; color: var(--muted); cursor: pointer; border-radius: 12px; }
+    .nav-btn.active { background: var(--emerald-soft); color: var(--emerald-deep); }
+    .badge-debt { background: var(--red-soft); color: var(--red); padding: 5px 10px; border-radius: 10px; font-size: 12px; font-weight: 700; }
+    .badge-paid { background: var(--emerald-soft); color: var(--emerald-primary); padding: 5px 10px; border-radius: 10px; font-size: 12px; font-weight: 700; }
+    .hidden { display: none !important; }
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.45); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 50; }
+    .modal-box { background: #fff; border-radius: 20px; padding: 18px; width: 100%; max-width: 440px; max-height: 90dvh; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; }
+    .install-banner { background: var(--gold-soft); border: 1px solid var(--gold); border-radius: 14px; padding: 10px 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 10px 16px 0; }
+    .receipt-outer { border: 2.5px solid var(--emerald-deep); padding: 4px; }
+    .receipt-inner { border: 1.5px solid var(--gold); padding: 12px 10px; font-size: 12px; }
+    .receipt-row { display: flex; align-items: baseline; margin: 6px 0; }
+    .receipt-dots { flex: 1; border-bottom: 1px dotted #9FB3A7; margin: 0 6px; }
+    @media print {
+      @page { size: 80mm auto; margin: 2mm; }
+      body * { visibility: hidden; }
+      #print-area, #print-area * { visibility: visible; }
+      #print-area { display: block !important; position: absolute; left: 0; top: 0; width: 76mm; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <div id="install-banner" class="install-banner hidden">
+      <span style="font-size:13px;font-weight:700;color:var(--emerald-deep);">ثبّت Debt Register على الشاشة الرئيسية</span>
+      <button id="install-btn" class="btn btn-primary" style="width:auto;min-height:38px;padding:6px 14px;font-size:13px;">تثبيت التطبيق</button>
+    </div>
+
+    <div id="login-view" class="login-wrap">
+      <img src="./icons/icon-192.png" alt="Debt Register" class="logo-img" />
+      <h1 class="title">Debt Register</h1>
+      <p class="subtitle">إدارة الديون بكل سهولة وتنظيم</p>
+      <div id="cloud-setup-card" class="card hidden" style="width:100%;display:flex;flex-direction:column;gap:10px;border-color:var(--gold);background:var(--gold-soft);">
+        <strong style="color:var(--emerald-deep);font-size:14px;">ربط قاعدة البيانات السحابية (مرة واحدة من الهاتف)</strong>
+        <input id="cfg-apikey" class="input" placeholder="Firebase Web apiKey" />
+        <input id="cfg-appid" class="input" placeholder="Firebase Web appId" />
+        <button id="cfg-save" class="btn btn-primary">حفظ الربط</button>
+      </div>
+      <div class="card" style="width:100%;display:flex;flex-direction:column;gap:12px;">
+        <label style="font-size:13px;font-weight:700;">اسم المستخدم</label>
+        <input id="login-user" class="input" placeholder="أدخل اسم المستخدم" autocomplete="username" />
+        <label style="font-size:13px;font-weight:700;">الرمز</label>
+        <input id="login-pass" class="input" type="password" placeholder="أدخل الرمز" autocomplete="current-password" />
+        <div id="login-error" style="color:var(--red);font-size:13px;text-align:center;" class="hidden"></div>
+        <button id="login-submit" class="btn btn-primary">تسجيل الدخول</button>
+      </div>
+      <small style="color:var(--muted);">بياناتك محفوظة بأمان • الإصدار 1.0.0</small>
+    </div>
+
+    <div id="app-view" class="hidden" style="flex:1;display:flex;flex-direction:column;">
+      <header style="display:flex;justify-content:space-between;align-items:center;padding:12px 16px;">
+        <div>
+          <div id="header-role" style="font-size:12px;color:var(--muted);"></div>
+          <div id="header-name" style="font-size:18px;font-weight:800;color:var(--emerald-deep);"></div>
+        </div>
+        <button id="logout-btn" class="btn btn-outline" style="width:auto;min-height:42px;padding:0 14px;font-size:13px;">خروج</button>
+      </header>
+      <main id="main-content" style="flex:1;padding:0 16px 16px;display:flex;flex-direction:column;gap:12px;"></main>
+      <nav class="nav-bar">
+        <button class="nav-btn active" data-tab="home">الرئيسية</button>
+        <button class="nav-btn" data-tab="people">الأشخاص</button>
+        <button class="nav-btn" data-tab="audit">السجلات</button>
+        <button class="nav-btn" data-tab="settings">الإعدادات</button>
+      </nav>
+    </div>
+  </div>
+
+  <div id="modal-root" class="modal-backdrop hidden"></div>
+  <div id="print-area" class="hidden"></div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.4.0/firebase-app.js";
+    import { initializeFirestore, collection, doc, getDocs, onSnapshot, runTransaction, updateDoc, increment, serverTimestamp, query, orderBy, where, limit } from "https://www.gstatic.com/firebasejs/11.4.0/firebase-firestore.js";
+    import { FIREBASE_WEB_CONFIG, FIRESTORE_DATABASE_ID } from "./firebase-config.js";
+
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("./sw.js", { scope: "./" }).catch(() => {});
+    }
+
+    let deferredPrompt = null;
+    const installBanner = document.getElementById("install-banner");
+    const installBtn = document.getElementById("install-btn");
+    window.addEventListener("beforeinstallprompt", (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      installBanner.classList.remove("hidden");
+    });
+    installBtn.addEventListener("click", async () => {
+      if (!deferredPrompt) return;
+      deferredPrompt.prompt();
+      await deferredPrompt.userChoice;
+      deferredPrompt = null;
+      installBanner.classList.add("hidden");
+    });
+
+    const savedKey = localStorage.getItem("dr_fb_apikey") || "";
+    const savedAppId = localStorage.getItem("dr_fb_appid") || "";
+    const effectiveConfig = {
+      ...FIREBASE_WEB_CONFIG,
+      apiKey: FIREBASE_WEB_CONFIG.apiKey.startsWith("PASTE_") ? savedKey : FIREBASE_WEB_CONFIG.apiKey,
+      appId: FIREBASE_WEB_CONFIG.appId.startsWith("PASTE_") ? savedAppId : FIREBASE_WEB_CONFIG.appId,
+    };
+
+    const isConfigured = Boolean(effectiveConfig.apiKey && effectiveConfig.appId && !effectiveConfig.apiKey.startsWith("PASTE_"));
+    if (!isConfigured) {
+      const setupCard = document.getElementById("cloud-setup-card");
+      setupCard.classList.remove("hidden");
+      document.getElementById("cfg-save").addEventListener("click", () => {
+        const k = document.getElementById("cfg-apikey").value.trim();
+        const a = document.getElementById("cfg-appid").value.trim();
+        if (k && a) {
+          localStorage.setItem("dr_fb_apikey", k);
+          localStorage.setItem("dr_fb_appid", a);
+          location.reload();
+        }
+      });
+    }
+
+    const app = isConfigured ? initializeApp(effectiveConfig) : null;
+    const db = app ? initializeFirestore(app, {}, FIRESTORE_DATABASE_ID) : null;
+
+    function normAr(s) {
+      return (s || "").trim().replace(/\s+/g, " ")
+        .replace(/[أإآ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه").toLowerCase();
+    }
+
+    async function hashPasscode(saltHex, passcode) {
+      const enc = new TextEncoder();
+      let buf = enc.encode(`${saltHex}:${passcode}`);
+      for (let i = 0; i < 10000; i++) {
+        buf = new Uint8Array(await crypto.subtle.digest("SHA-256", buf));
+      }
+      return Array.from(buf).map((b) => b.toString(16).padStart(2, "0")).join("");
+    }
+
+    function fmt(n) { return `${Number(n || 0).toLocaleString("en-US")} د.ع`; }
+    function fmtReceipt(n) { return String(Math.max(1, Number(n || 1))).padStart(5, "0"); }
+
+    const ones = ["", "واحد", "اثنان", "ثلاثة", "أربعة", "خمسة", "ستة", "سبعة", "ثمانية", "تسعة", "عشرة", "أحد عشر", "اثنا عشر", "ثلاثة عشر", "أربعة عشر", "خمسة عشر", "ستة عشر", "سبعة عشر", "ثمانية عشر", "تسعة عشر"];
+    const tens = ["", "", "عشرون", "ثلاثون", "أربعون", "خمسون", "ستون", "سبعون", "ثمانون", "تسعون"];
+    const hundreds = ["", "مئة", "مئتان", "ثلاثمئة", "أربعمئة", "خمسمئة", "ستمئة", "سبعمئة", "ثمانمئة", "تسعمئة"];
+    function below1000(n) {
+      const parts = [];
+      const h = Math.floor(n / 100), rem = n % 100;
+      if (h > 0) parts.push(hundreds[h]);
+      if (rem > 0) {
+        if (rem < 20) parts.push(ones[rem]);
+        else {
+          const u = rem % 10, t = Math.floor(rem / 10);
+          parts.push(u > 0 ? `${ones[u]} و${tens[t]}` : tens[t]);
+        }
+      }
+      return parts.join(" و");
+    }
+    function scaleGroup(v, s, d, p) {
+      if (v === 0) return "";
+      if (v === 1) return s;
+      if (v === 2) return d;
+      if (v >= 3 && v <= 10) return `${below1000(v)} ${p}`;
+      return `${below1000(v)} ${s}`;
+    }
+    function tafqeetIqd(amount) {
+      const n = Math.floor(Number(amount || 0));
+      if (n <= 0) return "صفر دينار عراقي فقط لا غير";
+      const b = Math.floor(n / 1e9), m = Math.floor((n % 1e9) / 1e6), k = Math.floor((n % 1e6) / 1e3), r = n % 1e3;
+      const parts = [];
+      if (b > 0) parts.push(scaleGroup(b, "مليار", "ملياران", "مليارات"));
+      if (m > 0) parts.push(scaleGroup(m, "مليون", "مليونان", "ملايين"));
+      if (k > 0) parts.push(scaleGroup(k, "ألف", "ألفان", "آلاف"));
+      if (r > 0) parts.push(below1000(r));
+      return `${parts.join(" و")} دينار عراقي فقط لا غير`;
+    }
+
+    let currentUser = null;
+    let people = [];
+    let transactions = [];
+    let currentTab = "home";
+    let searchTerm = "";
+    let selectedPersonId = null;
+
+    const loginView = document.getElementById("login-view");
+    const appView = document.getElementById("app-view");
+    const loginErr = document.getElementById("login-error");
+    const mainContent = document.getElementById("main-content");
+    const modalRoot = document.getElementById("modal-root");
+
+    document.getElementById("login-submit").addEventListener("click", async () => {
+      loginErr.classList.add("hidden");
+      if (!db) {
+        loginErr.textContent = "يرجى إضافة بيانات Web App في ملف firebase-config.js أولاً.";
+        loginErr.classList.remove("hidden");
+        return;
+      }
+      const u = normAr(document.getElementById("login-user").value);
+      const p = document.getElementById("login-pass").value.trim();
+      if (!u || !p) {
+        loginErr.textContent = "يرجى إدخال اسم المستخدم والرمز";
+        loginErr.classList.remove("hidden");
+        return;
+      }
+      const snap = await getDocs(collection(db, "staff_accounts"));
+      const accounts = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+      const matched = accounts.find((a) => normAr(a.username) === u || normAr(a.displayName) === u);
+      if (!matched || !matched.active) {
+        loginErr.textContent = "اسم المستخدم أو الرمز غير صحيح";
+        loginErr.classList.remove("hidden");
+        return;
+      }
+      const computed = await hashPasscode(matched.passcodeSalt, p);
+      if (computed !== matched.passcodeHash) {
+        loginErr.textContent = "اسم المستخدم أو الرمز غير صحيح";
+        loginErr.classList.remove("hidden");
+        return;
+      }
+      currentUser = matched;
+      document.getElementById("header-role").textContent = `${matched.roleLabel}:`;
+      document.getElementById("header-name").textContent = matched.displayName;
+      loginView.classList.add("hidden");
+      appView.classList.remove("hidden");
+
+      onSnapshot(query(collection(db, "people"), orderBy("lastActivityAt", "desc")), (s) => {
+        people = s.docs.map((d) => ({ id: d.id, ...d.data() }));
+        render();
+      });
+      onSnapshot(query(collection(db, "transactions"), orderBy("receiptNumber", "desc")), (s) => {
+        transactions = s.docs.map((d) => ({ id: d.id, ...d.data() }));
+        render();
+      });
+    });
+
+    document.getElementById("logout-btn").addEventListener("click", () => {
+      currentUser = null;
+      selectedPersonId = null;
+      appView.classList.add("hidden");
+      loginView.classList.remove("hidden");
+    });
+
+    document.querySelectorAll(".nav-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".nav-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        currentTab = btn.dataset.tab;
+        selectedPersonId = null;
+        render();
+      });
+    });
+
+    function closeModal() {
+      modalRoot.classList.add("hidden");
+      modalRoot.replaceChildren();
+    }
+
+    function openAddDebtModal() {
+      const box = document.createElement("div");
+      box.className = "modal-box";
+      const h = document.createElement("h3"); h.textContent = "إضافة دين جديد"; h.style.margin = "0"; h.style.color = "var(--emerald-deep)";
+      const nameIn = document.createElement("input"); nameIn.className = "input"; nameIn.placeholder = "اسم الشخص";
+      const amtIn = document.createElement("input"); amtIn.className = "input"; amtIn.type = "number"; amtIn.placeholder = "مبلغ الدين (د.ع)";
+      const err = document.createElement("div"); err.style.cssText = "color:var(--red);font-size:13px;";
+      const saveBtn = document.createElement("button"); saveBtn.className = "btn btn-primary"; saveBtn.textContent = "حفظ الدين";
+      const cancelBtn = document.createElement("button"); cancelBtn.className = "btn btn-outline"; cancelBtn.textContent = "إلغاء";
+      cancelBtn.onclick = closeModal;
+
+      saveBtn.onclick = async () => {
+        const name = nameIn.value.trim().replace(/\s+/g, " ");
+        const amt = parseInt(amtIn.value, 10);
+        if (!name || !(amt > 0)) { err.textContent = "أدخل الاسم والمبلغ بشكل صحيح"; return; }
+        saveBtn.disabled = true;
+        try {
+          const normalized = normAr(name);
+          const qSnap = await getDocs(query(collection(db, "people"), where("normalizedName", "==", normalized), limit(1)));
+          const existingDoc = qSnap.docs[0];
+          const pRef = existingDoc ? existingDoc.ref : doc(db, "people", `p_${crypto.randomUUID().replace(/-/g, "").slice(0, 16)}`);
+          const txId = `tx_${crypto.randomUUID().replace(/-/g, "").slice(0, 18)}`;
+          const txRef = doc(db, "transactions", txId);
+          const counterRef = doc(db, "counters", "receipt_seq");
+
+          const created = await runTransaction(db, async (tr) => {
+            const cSnap = await tr.get(counterRef);
+            const rNum = Math.max(1, (cSnap.exists() ? (cSnap.data().nextNumber || 1) : 1));
+            const pSnap = await tr.get(pRef);
+            const curD = pSnap.exists() ? (pSnap.data().totalDebt || 0) : 0;
+            const curP = pSnap.exists() ? (pSnap.data().totalPaid || 0) : 0;
+            const pName = pSnap.exists() ? pSnap.data().name : name;
+            const newD = curD + amt;
+            const newRem = newD - curP;
+
+            if (!cSnap.exists()) tr.set(counterRef, { nextNumber: rNum + 1, updatedAt: serverTimestamp() });
+            else tr.update(counterRef, { nextNumber: rNum + 1, updatedAt: serverTimestamp() });
+
+            if (!pSnap.exists()) {
+              tr.set(pRef, {
+                name: pName, normalizedName: normalized, totalDebt: newD, totalPaid: curP, remaining: newRem,
+                lastActivityAt: serverTimestamp(), createdAt: serverTimestamp(),
+                createdByAccountId: currentUser.id, createdByName: currentUser.displayName, createdByRole: currentUser.roleLabel,
+                updatedAt: serverTimestamp()
+              });
+            } else {
+              tr.update(pRef, { totalDebt: newD, totalPaid: curP, remaining: newRem, lastActivityAt: serverTimestamp(), updatedAt: serverTimestamp() });
+            }
+
+            const txObj = {
+              receiptNumber: rNum, personId: pRef.id, personName: pName, type: "DEBT", amount: amt,
+              balanceAfter: newRem, totalDebtAfter: newD, totalPaidAfter: curP,
+              recordedByAccountId: currentUser.id, recordedByName: currentUser.displayName, recordedByRole: currentUser.roleLabel,
+              printCount: 0, createdAt: serverTimestamp()
+            };
+            tr.set(txRef, txObj);
+            return { id: txId, ...txObj };
+          });
+          closeModal();
+          openReceiptModal(created, false);
+        } catch (e) {
+          err.textContent = e.message || "تعذر الحفظ";
+          saveBtn.disabled = false;
+        }
+      };
+
+      box.append(h, nameIn, amtIn, err, saveBtn, cancelBtn);
+      modalRoot.replaceChildren(box);
+      modalRoot.classList.remove("hidden");
+    }
+
+    function openPaymentModal(prePerson) {
+      const candidates = people.filter((p) => (p.remaining || 0) > 0);
+      if (!candidates.length) return;
+      const box = document.createElement("div");
+      box.className = "modal-box";
+      const h = document.createElement("h3"); h.textContent = "تسجيل تسديد"; h.style.margin = "0"; h.style.color = "var(--emerald-deep)";
+      const sel = document.createElement("select"); sel.className = "input";
+      candidates.forEach((p) => {
+        const opt = document.createElement("option");
+        opt.value = p.id;
+        opt.textContent = `${p.name} (الباقي: ${fmt(p.remaining)})`;
+        if (prePerson && prePerson.id === p.id) opt.selected = true;
+        sel.appendChild(opt);
+      });
+      const amtIn = document.createElement("input"); amtIn.className = "input"; amtIn.type = "number"; amtIn.placeholder = "مبلغ التسديد (د.ع)";
+      const err = document.createElement("div"); err.style.cssText = "color:var(--red);font-size:13px;";
+      const saveBtn = document.createElement("button"); saveBtn.className = "btn btn-primary"; saveBtn.textContent = "حفظ التسديد";
+      const cancelBtn = document.createElement("button"); cancelBtn.className = "btn btn-outline"; cancelBtn.textContent = "إلغاء";
+      cancelBtn.onclick = closeModal;
+
+      saveBtn.onclick = async () => {
+        const pid = sel.value;
+        const amt = parseInt(amtIn.value, 10);
+        if (!pid || !(amt > 0)) { err.textContent = "أدخل مبلغ تسديد صحيح"; return; }
+        saveBtn.disabled = true;
+        try {
+          const pRef = doc(db, "people", pid);
+          const txId = `tx_${crypto.randomUUID().replace(/-/g, "").slice(0, 18)}`;
+          const txRef = doc(db, "transactions", txId);
+          const counterRef = doc(db, "counters", "receipt_seq");
+
+          const created = await runTransaction(db, async (tr) => {
+            const cSnap = await tr.get(counterRef);
+            const rNum = Math.max(1, (cSnap.exists() ? (cSnap.data().nextNumber || 1) : 1));
+            const pSnap = await tr.get(pRef);
+            const pd = pSnap.data();
+            const rem = (pd.totalDebt || 0) - (pd.totalPaid || 0);
+            if (amt > rem) throw new Error(`لا يسمح أن يتجاوز التسديد الباقي (${fmt(rem)})`);
+            const newPaid = (pd.totalPaid || 0) + amt;
+            const newRem = (pd.totalDebt || 0) - newPaid;
+
+            if (!cSnap.exists()) tr.set(counterRef, { nextNumber: rNum + 1, updatedAt: serverTimestamp() });
+            else tr.update(counterRef, { nextNumber: rNum + 1, updatedAt: serverTimestamp() });
+
+            tr.update(pRef, { totalDebt: pd.totalDebt, totalPaid: newPaid, remaining: newRem, lastActivityAt: serverTimestamp(), updatedAt: serverTimestamp() });
+            const txObj = {
+              receiptNumber: rNum, personId: pid, personName: pd.name, type: "PAYMENT", amount: amt,
+              balanceAfter: newRem, totalDebtAfter: pd.totalDebt, totalPaidAfter: newPaid,
+              recordedByAccountId: currentUser.id, recordedByName: currentUser.displayName, recordedByRole: currentUser.roleLabel,
+              printCount: 0, createdAt: serverTimestamp()
+            };
+            tr.set(txRef, txObj);
+            return { id: txId, ...txObj };
+          });
+          closeModal();
+          openReceiptModal(created, false);
+        } catch (e) {
+          err.textContent = e.message || "تعذر الحفظ";
+          saveBtn.disabled = false;
+        }
+      };
+
+      box.append(h, sel, amtIn, err, saveBtn, cancelBtn);
+      modalRoot.replaceChildren(box);
+      modalRoot.classList.remove("hidden");
+    }
+
+    function openReceiptModal(tx, isDup) {
+      const box = document.createElement("div");
+      box.className = "modal-box";
+      const isPay = tx.type === "PAYMENT";
+      const title = isPay ? "وَصلُ تَسْدِيدِ دَيْن" : "وَصلُ دَيْن";
+
+      const frame = document.createElement("div");
+      frame.className = "receipt-outer";
+      const inner = document.createElement("div");
+      inner.className = "receipt-inner";
+
+      const hdr = document.createElement("div");
+      hdr.style.textAlign = "center";
+      const appNm = document.createElement("div"); appNm.style.cssText = "font-size:18px;font-weight:800;color:var(--emerald-deep);"; appNm.textContent = "Debt Register";
+      const rTitle = document.createElement("div"); rTitle.style.cssText = "display:inline-block;border:1.5px solid var(--gold);background:var(--mint-bg);padding:4px 16px;border-radius:14px;font-size:16px;font-weight:800;margin:6px 0;color:var(--emerald-deep);"; rTitle.textContent = title;
+      hdr.append(appNm, rTitle);
+      if (isDup) {
+        const dup = document.createElement("div");
+        dup.style.cssText = "color:var(--red);font-weight:800;border:1px dashed var(--red);padding:2px 10px;border-radius:8px;display:inline-block;margin:4px;";
+        dup.textContent = "★ نسخة ثانية ★";
+        hdr.appendChild(dup);
+      }
+      const noDiv = document.createElement("div"); noDiv.style.fontWeight = "700"; noDiv.textContent = `رقم الوصل: ${fmtReceipt(tx.receiptNumber)}`;
+      hdr.appendChild(noDiv);
+      inner.appendChild(hdr);
+
+      const rows = [
+        [isPay ? "استلمنا من السيد:" : "اسم الشخص:", tx.personName],
+        [isPay ? "مبلغ التسديد:" : "مبلغ الدين:", fmt(tx.amount)],
+        ["المبلغ كتابة:", tafqeetIqd(tx.amount)],
+        [isPay ? "الباقي عليه بعد التسديد:" : "مجموع الباقي عليه:", fmt(tx.balanceAfter)],
+        ["سجّله:", `${tx.recordedByRole} ${tx.recordedByName}`]
+      ];
+      rows.forEach(([k, v]) => {
+        const r = document.createElement("div"); r.className = "receipt-row";
+        const kl = document.createElement("strong"); kl.style.color = "var(--emerald-deep)"; kl.textContent = k;
+        const dt = document.createElement("span"); dt.className = "receipt-dots";
+        const vl = document.createElement("span"); vl.style.fontWeight = "700"; vl.textContent = v;
+        r.append(kl, dt, vl);
+        inner.appendChild(r);
+      });
+
+      frame.appendChild(inner);
+
+      const printBtn = document.createElement("button"); printBtn.className = "btn btn-primary"; printBtn.textContent = "طباعة الوصل";
+      printBtn.onclick = async () => {
+        const printArea = document.getElementById("print-area");
+        printArea.replaceChildren(frame.cloneNode(true));
+        window.print();
+        if (tx.id) {
+          await updateDoc(doc(db, "transactions", tx.id), { printCount: increment(1), lastPrintedAt: serverTimestamp() }).catch(() => {});
+        }
+      };
+      const closeBtn = document.createElement("button"); closeBtn.className = "btn btn-outline"; closeBtn.textContent = "إغلاق";
+      closeBtn.onclick = closeModal;
+
+      box.append(frame, printBtn, closeBtn);
+      modalRoot.replaceChildren(box);
+      modalRoot.classList.remove("hidden");
+    }
+
+    function render() {
+      mainContent.replaceChildren();
+      if (selectedPersonId) {
+        const person = people.find((p) => p.id === selectedPersonId);
+        if (!person) { selectedPersonId = null; render(); return; }
+        const backBtn = document.createElement("button"); backBtn.className = "btn btn-outline"; backBtn.textContent = "رجوع";
+        backBtn.onclick = () => { selectedPersonId = null; render(); };
+
+        const hero = document.createElement("div");
+        hero.className = "card";
+        hero.style.cssText = "background:linear-gradient(135deg,var(--emerald-bright),var(--emerald-deep));color:#fff;";
+        const hn = document.createElement("h2"); hn.style.margin = "0 0 6px"; hn.textContent = person.name;
+        const hs = document.createElement("div"); hs.textContent = `مجموع الدين: ${fmt(person.totalDebt)} | المسدد: ${fmt(person.totalPaid)} | الباقي: ${fmt(person.remaining)}`;
+        hero.append(hn, hs);
+
+        const payBtn = document.createElement("button"); payBtn.className = "btn btn-primary"; payBtn.textContent = "تسجيل تسديد";
+        payBtn.disabled = (person.remaining || 0) <= 0;
+        payBtn.onclick = () => openPaymentModal(person);
+
+        mainContent.append(backBtn, hero, payBtn);
+        transactions.filter((t) => t.personId === person.id).forEach((tx) => {
+          const c = document.createElement("div"); c.className = "card";
+          const top = document.createElement("div"); top.style.cssText = "display:flex;justify-content:space-between;font-weight:700;";
+          const l = document.createElement("span"); l.textContent = `${tx.type === "PAYMENT" ? "تسديد" : "دين"} #${fmtReceipt(tx.receiptNumber)}`;
+          const r = document.createElement("span"); r.textContent = fmt(tx.amount);
+          top.append(l, r);
+          const pb = document.createElement("button"); pb.className = "btn btn-outline"; pb.style.marginTop = "8px";
+          pb.textContent = (tx.printCount || 0) >= 1 ? "إعادة طباعة (نسخة ثانية)" : "طباعة الوصل";
+          pb.onclick = () => openReceiptModal(tx, (tx.printCount || 0) >= 1);
+          c.append(top, pb);
+          mainContent.appendChild(c);
+        });
+        return;
+      }
+
+      if (currentTab === "home" || currentTab === "people") {
+        const totalD = people.reduce((a, b) => a + (b.totalDebt || 0), 0);
+        const totalP = people.reduce((a, b) => a + (b.totalPaid || 0), 0);
+        const totalR = people.reduce((a, b) => a + (b.remaining || 0), 0);
+
+        const grid = document.createElement("div"); grid.className = "summary-grid";
+        [["مجموع الديون", fmt(totalD), false], ["المسدد", fmt(totalP), false], ["الباقي", fmt(totalR), true]].forEach(([lbl, val, hi]) => {
+          const box = document.createElement("div"); box.className = hi ? "stat-box highlight" : "stat-box";
+          const l = document.createElement("div"); l.className = "stat-label"; l.textContent = lbl;
+          const v = document.createElement("div"); v.className = "stat-val"; v.textContent = val;
+          box.append(l, v); grid.appendChild(box);
+        });
+
+        const searchIn = document.createElement("input"); searchIn.className = "input"; searchIn.placeholder = "ابحث باسم الشخص"; searchIn.value = searchTerm;
+        searchIn.oninput = (e) => { searchTerm = e.target.value; render(); };
+
+        const ctaRow = document.createElement("div"); ctaRow.style.cssText = "display:grid;grid-template-columns:1fr 1fr;gap:8px;";
+        const addBtn = document.createElement("button"); addBtn.className = "btn btn-primary"; addBtn.textContent = "+ إضافة دين"; addBtn.onclick = openAddDebtModal;
+        const payBtn = document.createElement("button"); payBtn.className = "btn btn-dark"; payBtn.textContent = "تسجيل تسديد"; payBtn.onclick = () => openPaymentModal(null);
+        ctaRow.append(addBtn, payBtn);
+
+        mainContent.append(grid, searchIn, ctaRow);
+
+        const qNorm = normAr(searchTerm);
+        people.filter((p) => !qNorm || normAr(p.name).includes(qNorm)).forEach((p) => {
+          const row = document.createElement("div"); row.className = "card"; row.style.cssText = "display:flex;justify-content:space-between;align-items:center;cursor:pointer;";
+          row.onclick = () => { selectedPersonId = p.id; render(); };
+          const left = document.createElement("div");
+          const nm = document.createElement("div"); nm.style.fontWeight = "700"; nm.textContent = p.name;
+          const sub = document.createElement("div"); sub.style.cssText = "font-size:12px;color:var(--muted);"; sub.textContent = `الدين: ${fmt(p.totalDebt)} • المسدد: ${fmt(p.totalPaid)}`;
+          left.append(nm, sub);
+          const badge = document.createElement("span");
+          badge.className = p.remaining > 0 ? "badge-debt" : "badge-paid";
+          badge.textContent = p.remaining > 0 ? `الباقي ${fmt(p.remaining)}` : "سدد بالكامل";
+          row.append(left, badge);
+          mainContent.appendChild(row);
+        });
+      } else if (currentTab === "audit") {
+        transactions.forEach((tx) => {
+          const c = document.createElement("div"); c.className = "card";
+          const top = document.createElement("div"); top.style.cssText = "display:flex;justify-content:space-between;font-weight:700;";
+          const t1 = document.createElement("span"); t1.textContent = `#${fmtReceipt(tx.receiptNumber)} • ${tx.personName}`;
+          const t2 = document.createElement("span"); t2.textContent = fmt(tx.amount);
+          top.append(t1, t2);
+          const sub = document.createElement("div"); sub.style.cssText = "font-size:12px;color:var(--muted);margin-top:4px;";
+          sub.textContent = `سجّله: ${tx.recordedByRole} ${tx.recordedByName}`;
+          const pb = document.createElement("button"); pb.className = "btn btn-outline"; pb.style.marginTop = "8px";
+          pb.textContent = (tx.printCount || 0) >= 1 ? "إعادة طباعة (نسخة ثانية)" : "طباعة الوصل";
+          pb.onclick = () => openReceiptModal(tx, (tx.printCount || 0) >= 1);
+          c.append(top, sub, pb);
+          mainContent.appendChild(c);
+        });
+      } else {
+        const info = document.createElement("div"); info.className = "card";
+        info.textContent = `Debt Register • ${currentUser?.displayName || ""} (${currentUser?.roleLabel || ""}) — متصل بقاعدة البيانات السحابية المشتركة.`;
+        mainContent.appendChild(info);
+      }
+    }
+  </script>
+</body>
+</html>

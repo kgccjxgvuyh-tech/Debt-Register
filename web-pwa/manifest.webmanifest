@@ -1,0 +1,28 @@
+{
+  "name": "Debt Register",
+  "short_name": "Debt Register",
+  "description": "إدارة الديون والتسديدات بالدينار العراقي مع مزامنة سحابية فورية وطباعة وصولات 80 ملم",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "portrait",
+  "dir": "rtl",
+  "lang": "ar",
+  "background_color": "#F5F8F6",
+  "theme_color": "#0A5C36",
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

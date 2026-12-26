@@ -144,7 +144,7 @@ fun ReceiptPreviewDialog(
                         LedgerBookEmblem(size = 44.dp)
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            text = "برنامج الديون",
+                            text = "Debt Register",
                             style = MaterialTheme.typography.titleLarge.copy(
                                 fontFamily = AmiriFontFamily,
                                 fontWeight = FontWeight.Bold,
@@ -301,7 +301,7 @@ fun ReceiptPreviewDialog(
                                 modifier = Modifier.border(1.5.dp, EmeraldDeep, RoundedCornerShape(10.dp)),
                             ) {
                                 Text(
-                                    text = "برنامج الديون",
+                                    text = "Debt Register",
                                     style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                                     color = EmeraldDeep,
                                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),

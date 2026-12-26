@@ -1,5 +1,5 @@
 {
-  "name": "برنامج الديون",
+  "name": "Debt Register",
   "description": "تطبيق لإدارة وتسجيل الديون والتسديدات بالدينار العراقي مع مزامنة سحابية فورية وطباعة وصولات 80 ملم",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]

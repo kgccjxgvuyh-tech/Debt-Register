@@ -280,7 +280,7 @@ object ReceiptPrinter {
           <div class="outer-frame">
             <div class="inner-frame">
               <div class="header">
-                <div class="app-name">برنامج الديون</div>
+                <div class="app-name">Debt Register</div>
                 <div class="app-sub">لإدارة الديون بكل سهولة وتنظيم</div>
                 <div class="title-box">$title</div>
                 $duplicateBanner
@@ -331,7 +331,7 @@ object ReceiptPrinter {
 
               <div class="sig-area">
                 <div class="sig-line">التوقيع</div>
-                <div class="seal">برنامج الديون</div>
+                <div class="seal">Debt Register</div>
               </div>
 
               <div class="cut-line">✂ ─── شكراً لتعاملكم معنا ───</div>
@@ -400,7 +400,7 @@ object ReceiptPrinter {
           <div class="outer">
             <div class="inner">
               <h2>كشف حساب: ${escapeHtml(person.name)}</h2>
-              <div class="sub">برنامج الديون • طُبع بواسطة: ${escapeHtml(printedBy)}</div>
+              <div class="sub">Debt Register • طُبع بواسطة: ${escapeHtml(printedBy)}</div>
               <div class="summary">
                 <div><strong>مجموع الديون:</strong><span>${escapeHtml(ArabicFormatters.formatIqd(person.totalDebt))}</span></div>
                 <div><strong>مجموع المسدد:</strong><span>${escapeHtml(ArabicFormatters.formatIqd(person.totalPaid))}</span></div>
@@ -434,7 +434,7 @@ object ReceiptPrinter {
         exportedBy: String,
     ): String {
         val root = JSONObject()
-        root.put("app", "برنامج الديون")
+        root.put("app", "Debt Register")
         root.put("exportedAt", SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", Locale.US).format(Date()))
         root.put("exportedBy", exportedBy)
 
