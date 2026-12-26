@@ -98,15 +98,9 @@
     </div>
 
     <div id="login-view" class="login-wrap">
-      <img src="./icons/icon-192.png" alt="Debt Register" class="logo-img" />
-      <h1 class="title">Debt Register</h1>
+      <img src="./icons/icon-192.png" alt="سجل الديون" class="logo-img" />
+      <h1 class="title">سجل الديون</h1>
       <p class="subtitle">إدارة الديون بكل سهولة وتنظيم</p>
-      <div id="cloud-setup-card" class="card hidden" style="width:100%;display:flex;flex-direction:column;gap:10px;border-color:var(--gold);background:var(--gold-soft);">
-        <strong style="color:var(--emerald-deep);font-size:14px;">ربط قاعدة البيانات السحابية (مرة واحدة من الهاتف)</strong>
-        <input id="cfg-apikey" class="input" placeholder="Firebase Web apiKey" />
-        <input id="cfg-appid" class="input" placeholder="Firebase Web appId" />
-        <button id="cfg-save" class="btn btn-primary">حفظ الربط</button>
-      </div>
       <div class="card" style="width:100%;display:flex;flex-direction:column;gap:12px;">
         <label style="font-size:13px;font-weight:700;">اسم المستخدم</label>
         <input id="login-user" class="input" placeholder="أدخل اسم المستخدم" autocomplete="username" />
@@ -167,31 +161,8 @@
       installBanner.classList.add("hidden");
     });
 
-    const savedKey = localStorage.getItem("dr_fb_apikey") || "";
-    const savedAppId = localStorage.getItem("dr_fb_appid") || "";
-    const effectiveConfig = {
-      ...FIREBASE_WEB_CONFIG,
-      apiKey: FIREBASE_WEB_CONFIG.apiKey.startsWith("PASTE_") ? savedKey : FIREBASE_WEB_CONFIG.apiKey,
-      appId: FIREBASE_WEB_CONFIG.appId.startsWith("PASTE_") ? savedAppId : FIREBASE_WEB_CONFIG.appId,
-    };
-
-    const isConfigured = Boolean(effectiveConfig.apiKey && effectiveConfig.appId && !effectiveConfig.apiKey.startsWith("PASTE_"));
-    if (!isConfigured) {
-      const setupCard = document.getElementById("cloud-setup-card");
-      setupCard.classList.remove("hidden");
-      document.getElementById("cfg-save").addEventListener("click", () => {
-        const k = document.getElementById("cfg-apikey").value.trim();
-        const a = document.getElementById("cfg-appid").value.trim();
-        if (k && a) {
-          localStorage.setItem("dr_fb_apikey", k);
-          localStorage.setItem("dr_fb_appid", a);
-          location.reload();
-        }
-      });
-    }
-
-    const app = isConfigured ? initializeApp(effectiveConfig) : null;
-    const db = app ? initializeFirestore(app, {}, FIRESTORE_DATABASE_ID) : null;
+    const app = initializeApp(FIREBASE_WEB_CONFIG);
+    const db = initializeFirestore(app, {}, FIRESTORE_DATABASE_ID);
 
     function normAr(s) {
       return (s || "").trim().replace(/\s+/g, " ")
@@ -327,11 +298,6 @@
 
     document.getElementById("login-submit").addEventListener("click", async () => {
       loginErr.classList.add("hidden");
-      if (!db) {
-        loginErr.textContent = "يرجى إضافة بيانات Web App في ملف firebase-config.js أولاً.";
-        loginErr.classList.remove("hidden");
-        return;
-      }
       const u = normAr(document.getElementById("login-user").value);
       const p = document.getElementById("login-pass").value.trim();
       if (!u || !p) {
@@ -339,7 +305,14 @@
         loginErr.classList.remove("hidden");
         return;
       }
-      const snap = await getDocs(collection(db, "staff_accounts"));
+      let snap;
+      try {
+        snap = await getDocs(collection(db, "staff_accounts"));
+      } catch (e) {
+        loginErr.textContent = "تعذر الاتصال بقاعدة البيانات السحابية، يرجى التحقق من الإنترنت";
+        loginErr.classList.remove("hidden");
+        return;
+      }
       const accounts = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
       const matched = accounts.find((a) => normAr(a.username) === u || normAr(a.displayName) === u);
       if (!matched || !matched.active) {

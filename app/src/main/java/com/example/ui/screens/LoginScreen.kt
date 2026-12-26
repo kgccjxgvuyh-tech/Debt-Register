@@ -130,7 +130,7 @@ fun LoginScreen(
                 Spacer(modifier = Modifier.height(14.dp))
 
                 Text(
-                    text = stringResource(R.string.app_name),
+                    text = stringResource(R.string.login_brand_title),
                     style = MaterialTheme.typography.displaySmall.copy(fontWeight = FontWeight.ExtraBold),
                     color = EmeraldDeep,
                 )

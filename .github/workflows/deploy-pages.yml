@@ -21,16 +21,6 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Inject optional Firebase Web config from repository variables/secrets
-        env:
-          WEB_API_KEY: ${{ secrets.FIREBASE_WEB_API_KEY || vars.FIREBASE_WEB_API_KEY }}
-          WEB_APP_ID: ${{ secrets.FIREBASE_WEB_APP_ID || vars.FIREBASE_WEB_APP_ID }}
-        run: |
-          if [ -n "$WEB_API_KEY" ] && [ -n "$WEB_APP_ID" ]; then
-            sed -i "s|PASTE_YOUR_FIREBASE_WEB_API_KEY|$WEB_API_KEY|g" web-pwa/firebase-config.js
-            sed -i "s|PASTE_YOUR_FIREBASE_WEB_APP_ID|$WEB_APP_ID|g" web-pwa/firebase-config.js
-          fi
-
       - name: Setup Pages
         uses: actions/configure-pages@v5
 
