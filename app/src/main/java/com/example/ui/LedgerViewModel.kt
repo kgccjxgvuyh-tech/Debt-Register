@@ -367,7 +367,9 @@ class LedgerViewModel(
                 repository.markNotificationRead(notification.id, user.id)
             }
         }
-        if (notification.personId.isNotBlank()) {
+        val personExists = (peopleState.value as? UiState.Success)?.data
+            ?.any { it.id == notification.personId } == true
+        if (notification.personId.isNotBlank() && personExists) {
             openPerson(notification.personId)
         }
     }
@@ -501,6 +503,41 @@ class LedgerViewModel(
                 val msg = err.message ?: "تعذر حفظ التعديلات"
                 onError(msg)
                 _feedbackMessage.value = msg
+            }
+        }
+    }
+
+    fun deletePerson(
+        personId: String,
+        onDone: () -> Unit,
+    ) {
+        val operator = syncedCurrentUser.value ?: return
+        if (!operator.canManageAccounts()) {
+            _feedbackMessage.value = "خاصية حذف الشخص متاحة للمدراء فقط"
+            return
+        }
+        viewModelScope.launch {
+            _actionLoading.value = true
+            val res = repository.deletePerson(personId, operator)
+            _actionLoading.value = false
+            res.onSuccess {
+                // Keep backup snapshot immediately in sync if loaded earlier
+                val currentSnap = _backupSnapshot.value
+                if (currentSnap is UiState.Success) {
+                    _backupSnapshot.value = UiState.Success(
+                        currentSnap.data.first.filterNot { it.id == personId } to
+                            currentSnap.data.second.filterNot { it.personId == personId }
+                    )
+                }
+                _selectedPersonId.value = null
+                _showAccountManagement.value = false
+                _showNotifications.value = false
+                _showBackupTable.value = false
+                _selectedTab.value = MainTab.HOME
+                onDone()
+                _feedbackMessage.value = "تم حذف الشخص بنجاح"
+            }.onFailure { err ->
+                _feedbackMessage.value = err.message ?: "تعذر حذف الشخص"
             }
         }
     }

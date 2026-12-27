@@ -882,6 +882,15 @@ class LedgerRepository(private val db: FirebaseFirestore) {
             val opKind = if (originalType == TransactionType.DEBT) "دين" else "تسديد"
             return "تم حذف عملية $opKind على $personName بمبلغ ${amountDinars(amount)}، والباقي عليه ${remainingDinars(remainingAfter)}، حذفها ${recorderTag(operator)}."
         }
+
+        fun forPersonDeleted(
+            personName: String,
+            remainingAmount: Long,
+            operator: StaffAccount,
+        ): String {
+            val remText = amountDinars(remainingAmount.coerceAtLeast(0L))
+            return "تم حذف الشخص $personName من سجل الديون، وكان الباقي عليه $remText، حذفه ${recorderTag(operator)}."
+        }
     }
 
     suspend fun markReceiptPrinted(txId: String, operatorId: String): Result<Unit> =
@@ -934,6 +943,78 @@ class LedgerRepository(private val db: FirebaseFirestore) {
             throw e
         } catch (e: Exception) {
             handleFirestoreError(e, OperationType.LIST, "transactions")
+            Result.failure(e)
+        }
+
+    suspend fun deletePerson(
+        personId: String,
+        operator: StaffAccount,
+    ): Result<Unit> =
+        try {
+            check(operator.canManageAccounts()) { "خاصية حذف الشخص متاحة للمدراء فقط" }
+            require(personId.isNotBlank()) { "معرف الشخص مطلوب" }
+
+            val personDocRef = peopleCollection.document(personId)
+            val personSnap = personDocRef.get().await()
+            if (!personSnap.exists()) {
+                return Result.failure(IllegalStateException("الشخص غير موجود في السجل"))
+            }
+
+            val personName = personSnap.getString("name").orEmpty().ifBlank { "—" }
+            val totalDebt = personSnap.getLong("totalDebt") ?: 0L
+            val totalPaid = personSnap.getLong("totalPaid") ?: 0L
+            val remaining = (personSnap.getLong("remaining") ?: (totalDebt - totalPaid)).coerceAtLeast(0L)
+
+            val txQuerySnap = transactionsCollection
+                .whereEqualTo("personId", personId)
+                .get()
+                .await()
+            val txRefs = txQuerySnap.documents.map { it.reference }
+
+            val notifRef = notificationsCollection.document(
+                "nt_${UUID.randomUUID().toString().replace("-", "").take(18)}"
+            )
+            val notifPayload = mapOf(
+                "type" to NotificationType.DELETE.name,
+                "message" to NotificationMessageBuilder.forPersonDeleted(
+                    personName = personName,
+                    remainingAmount = remaining,
+                    operator = operator,
+                ),
+                "personId" to personId,
+                "personName" to personName,
+                "amount" to totalDebt.coerceAtLeast(0L),
+                "remainingAfter" to remaining,
+                "recordedByAccountId" to operator.id,
+                "recordedByName" to operator.displayName,
+                "recordedByRole" to operator.roleLabel,
+                "readByAccountIds" to emptyList<String>(),
+                "sortSeq" to System.currentTimeMillis(),
+                "createdAt" to FieldValue.serverTimestamp(),
+            )
+
+            // First batch deletes person doc + notification + up to 498 transactions
+            // so Firestore rules !existsAfter(/people/{personId}) holds for every batch.
+            val firstBatch = db.batch()
+            val firstChunk = txRefs.take(498)
+            firstChunk.forEach { firstBatch.delete(it) }
+            firstBatch.delete(personDocRef)
+            firstBatch.set(notifRef, notifPayload)
+            firstBatch.commit().await()
+
+            if (txRefs.size > 498) {
+                txRefs.drop(498).chunked(500).forEach { chunk ->
+                    val batch = db.batch()
+                    chunk.forEach { batch.delete(it) }
+                    batch.commit().await()
+                }
+            }
+
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.DELETE, "people/$personId", operator.id)
             Result.failure(e)
         }
 }

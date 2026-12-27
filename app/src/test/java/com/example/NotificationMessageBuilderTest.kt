@@ -89,4 +89,27 @@ class NotificationMessageBuilderTest {
         assertFalse(notif.isReadBy("admin_first"))
         assertFalse(notif.isReadBy("admin_second"))
     }
+
+    @Test
+    fun `forPersonDeleted formats exact Arabic deletion notice with remaining balance and manager role`() {
+        val withDebt = NotificationMessageBuilder.forPersonDeleted(
+            personName = "سالم جاسم",
+            remainingAmount = 750_000L,
+            operator = manager,
+        )
+        assertEquals(
+            "تم حذف الشخص سالم جاسم من سجل الديون، وكان الباقي عليه 750,000 دينار، حذفه غسان (المدير العام).",
+            withDebt
+        )
+
+        val settled = NotificationMessageBuilder.forPersonDeleted(
+            personName = "سالم جاسم",
+            remainingAmount = 0L,
+            operator = manager,
+        )
+        assertEquals(
+            "تم حذف الشخص سالم جاسم من سجل الديون، وكان الباقي عليه 0 دينار، حذفه غسان (المدير العام).",
+            settled
+        )
+    }
 }

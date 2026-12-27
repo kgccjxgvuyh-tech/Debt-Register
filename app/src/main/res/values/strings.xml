@@ -39,4 +39,7 @@
     <string name="backup_save_pdf">حفظ PDF</string>
     <string name="backup_print">طباعة</string>
     <string name="backup_save_excel">حفظ Excel</string>
+    <string name="delete_person">حذف الشخص</string>
+    <string name="delete_person_confirm">نعم، احذف نهائيًا</string>
+    <string name="delete_person_success">تم حذف الشخص بنجاح</string>
 </resources>

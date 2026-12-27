@@ -26,6 +26,7 @@ import androidx.compose.material.icons.filled.AccountBalanceWallet
 import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.CalendarToday
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.DeleteForever
 import androidx.compose.material.icons.filled.Payments
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Print
@@ -97,6 +98,7 @@ fun PersonDetailScreen(
     onRecordPaymentClick: () -> Unit,
     onPrintReceiptClick: (LedgerTransaction) -> Unit,
     onReversalClick: (LedgerTransaction) -> Unit,
+    onDeletePersonClick: () -> Unit = {},
 ) {
     BackHandler(onBack = onBack)
 
@@ -371,6 +373,35 @@ fun PersonDetailScreen(
                     onPrintReceipt = { onPrintReceiptClick(tx) },
                     onReverse = { onReversalClick(tx) },
                 )
+            }
+
+            if (currentUser.canManageAccounts()) {
+                item {
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Button(
+                        onClick = onDeletePersonClick,
+                        shape = RoundedCornerShape(16.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = DebtRed,
+                            contentColor = SurfacePure,
+                        ),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(50.dp)
+                            .testTag("person_delete_button"),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.DeleteForever,
+                            contentDescription = "حذف الشخص",
+                            modifier = Modifier.size(20.dp),
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = "حذف الشخص",
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                        )
+                    }
+                }
             }
 
             item { Spacer(modifier = Modifier.height(6.dp)) }

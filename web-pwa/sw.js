@@ -1,4 +1,4 @@
-const CACHE_NAME = "debt-register-pwa-v5";
+const CACHE_NAME = "debt-register-pwa-v6";
 const APP_SHELL = [
   "./",
   "./index.html",

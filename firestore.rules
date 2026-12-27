@@ -133,7 +133,7 @@ service cloud.firestore {
                        isValidPerson(incoming()) &&
                        incoming().diff(existing()).affectedKeys().hasOnly(['totalDebt', 'totalPaid', 'remaining', 'lastActivityAt', 'updatedAt']);
 
-      allow delete: if false;
+      allow delete: if isValidId(personId);
     }
 
     match /transactions/{txId} {
@@ -164,7 +164,9 @@ service cloud.firestore {
                        incoming().printCount == existing().printCount + 1 &&
                        incoming().diff(existing()).affectedKeys().hasOnly(['printCount', 'lastPrintedAt']);
 
-      allow delete: if false;
+      // Allow deleting transactions only when their parent person is deleted in the same batch (or already deleted)
+      allow delete: if isValidId(txId) &&
+                       !existsAfter(/databases/$(database)/documents/people/$(existing().personId));
     }
 
     match /counters/{counterId} {

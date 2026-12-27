@@ -74,6 +74,7 @@ import com.example.model.UiState
 import com.example.ui.LedgerViewModel
 import com.example.ui.MainTab
 import com.example.ui.components.AddDebtDialog
+import com.example.ui.components.DeletePersonDialog
 import com.example.ui.components.ReceiptPreviewDialog
 import com.example.ui.components.RecordPaymentDialog
 import com.example.ui.components.ReversalDialog
@@ -195,6 +196,7 @@ private fun AuthenticatedWorkspace(
     var paymentTargetPerson by remember { mutableStateOf<Person?>(null) }
     var showPaymentDialog by remember { mutableStateOf(false) }
     var reversalTargetTx by remember { mutableStateOf<LedgerTransaction?>(null) }
+    var deleteTargetPerson by remember { mutableStateOf<Person?>(null) }
 
     val allPeople = (peopleState as? UiState.Success)?.data ?: emptyList()
     val allTransactions = (transactionsState as? UiState.Success)?.data ?: emptyList()
@@ -325,6 +327,11 @@ private fun AuthenticatedWorkspace(
                         },
                         onPrintReceiptClick = viewModel::openReceiptPreview,
                         onReversalClick = { tx -> reversalTargetTx = tx },
+                        onDeletePersonClick = {
+                            if (currentUser.canManageAccounts()) {
+                                deleteTargetPerson = selectedPerson
+                            }
+                        },
                     )
                 } else {
                     UserTopHeaderBar(
@@ -454,6 +461,19 @@ private fun AuthenticatedWorkspace(
                 }
             },
             onDismiss = { reversalTargetTx = null },
+        )
+    }
+
+    deleteTargetPerson?.let { personToDelete ->
+        DeletePersonDialog(
+            person = personToDelete,
+            isLoading = actionLoading,
+            onConfirm = {
+                viewModel.deletePerson(personToDelete.id) {
+                    deleteTargetPerson = null
+                }
+            },
+            onDismiss = { deleteTargetPerson = null },
         )
     }
 

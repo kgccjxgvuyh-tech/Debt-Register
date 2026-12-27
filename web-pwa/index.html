@@ -384,7 +384,7 @@
         case "DELETE":
           return {
             cls: "notif-type-delete",
-            label: "حذف عملية",
+            label: "حذف",
             svg: `<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M6 19a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V7H6v12ZM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4Z"/></svg>`
           };
         case "EDIT":
@@ -451,7 +451,7 @@
           readByAccountIds: arrayUnion(currentUser.id)
         }).catch(() => {});
       }
-      if (n.personId) {
+      if (n.personId && people.some((p) => p.id === n.personId)) {
         selectedPersonId = n.personId;
       }
       render();
@@ -1090,6 +1090,140 @@
       modalRoot.classList.remove("hidden");
     }
 
+    function showStatusToast(message) {
+      if (toastTimer) { clearTimeout(toastTimer); toastTimer = null; }
+      notifToast.replaceChildren();
+      const body = document.createElement("div");
+      body.style.cssText = "flex:1;font-size:13.5px;font-weight:800;color:var(--emerald-deep);text-align:center;";
+      body.textContent = message;
+      notifToast.onclick = hideInAppToast;
+      notifToast.appendChild(body);
+      notifToast.classList.remove("hidden");
+      toastTimer = setTimeout(hideInAppToast, 4000);
+    }
+
+    function openDeletePersonModal(person) {
+      if (!canManageAccounts(currentUser) || !person) return;
+      const box = document.createElement("div");
+      box.className = "modal-box";
+
+      const h = document.createElement("h3");
+      h.style.cssText = "margin:0;color:var(--red);font-size:19px;";
+      h.textContent = "تأكيد حذف الشخص";
+
+      const summary = document.createElement("div");
+      summary.style.cssText = "background:var(--mint-bg);border:1px solid var(--border);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:6px;font-size:13.5px;";
+      const addRow = (lbl, val, color) => {
+        const r = document.createElement("div");
+        r.style.cssText = "display:flex;justify-content:space-between;align-items:center;";
+        const l = document.createElement("span");
+        l.style.color = "var(--muted)";
+        l.textContent = lbl;
+        const v = document.createElement("strong");
+        v.style.color = color;
+        v.textContent = val;
+        r.append(l, v);
+        summary.appendChild(r);
+      };
+      const totalDebt = Number(person.totalDebt || 0);
+      const totalPaid = Number(person.totalPaid || 0);
+      const remaining = Number(person.remaining || 0);
+      addRow("اسم الشخص", person.name || "", "var(--text)");
+      addRow("مجموع الدين", `${totalDebt.toLocaleString("en-US")} دينار`, "var(--red)");
+      addRow("مجموع التسديد", `${totalPaid.toLocaleString("en-US")} دينار`, "var(--emerald-deep)");
+      addRow("الباقي عليه", `${remaining.toLocaleString("en-US")} دينار`, remaining > 0 ? "var(--red)" : "var(--emerald-deep)");
+
+      const warnBox = document.createElement("div");
+      warnBox.style.cssText = "background:#FEF3C7;border:1px solid #F59E0B;border-radius:10px;padding:10px;font-size:12.5px;font-weight:700;color:#78350F;";
+      warnBox.textContent = "سيتم حذف هذا الشخص وكل عمليات الدين والتسديد الخاصة به نهائيًا ولا يمكن التراجع";
+
+      box.append(h, summary, warnBox);
+
+      if (remaining > 0) {
+        const balWarn = document.createElement("div");
+        balWarn.style.cssText = "background:#FDECEC;border:1.5px solid var(--red);border-radius:10px;padding:10px;font-size:13px;font-weight:800;color:var(--red);";
+        balWarn.textContent = `تنبيه: ما زال على هذا الشخص مبلغ باقٍ قدره ${remaining.toLocaleString("en-US")} دينار`;
+        box.appendChild(balWarn);
+      }
+
+      const errDiv = document.createElement("div");
+      errDiv.className = "error-text hidden";
+
+      const confirmBtn = document.createElement("button");
+      confirmBtn.className = "btn";
+      confirmBtn.style.cssText = "background:var(--red);color:#fff;";
+      confirmBtn.textContent = "نعم، احذف نهائيًا";
+
+      const cancelBtn = document.createElement("button");
+      cancelBtn.className = "btn btn-outline";
+      cancelBtn.style.borderColor = "var(--border)";
+      cancelBtn.textContent = "إلغاء";
+      cancelBtn.onclick = closeModal;
+
+      confirmBtn.onclick = async () => {
+        if (!canManageAccounts(currentUser)) return;
+        confirmBtn.disabled = true;
+        cancelBtn.disabled = true;
+        errDiv.classList.add("hidden");
+        try {
+          const txSnap = await getDocs(query(collection(db, "transactions"), where("personId", "==", person.id)));
+          const txDocs = txSnap.docs;
+          const personRef = doc(db, "people", person.id);
+          const notifId = `nt_${crypto.randomUUID().replace(/-/g, "").slice(0, 18)}`;
+          const notifRef = doc(collection(db, "notifications"), notifId);
+          const remStr = `${Math.max(0, remaining).toLocaleString("en-US")} دينار`;
+          const opName = currentUser.displayName || currentUser.username || "";
+          const opRole = currentUser.roleLabel || "مدير";
+          const notifData = {
+            type: "DELETE",
+            message: `تم حذف الشخص ${person.name} من سجل الديون، وكان الباقي عليه ${remStr}، حذفه ${opName} (${opRole}).`,
+            personId: person.id,
+            personName: person.name || "—",
+            amount: Math.max(0, totalDebt),
+            remainingAfter: Math.max(0, remaining),
+            recordedByAccountId: currentUser.id,
+            recordedByName: opName,
+            recordedByRole: opRole,
+            readByAccountIds: [],
+            sortSeq: Date.now(),
+            createdAt: serverTimestamp()
+          };
+
+          const firstBatch = writeBatch(db);
+          txDocs.slice(0, 498).forEach((d) => firstBatch.delete(d.ref));
+          firstBatch.delete(personRef);
+          firstBatch.set(notifRef, notifData);
+          await firstBatch.commit();
+
+          for (let i = 498; i < txDocs.length; i += 500) {
+            const extraBatch = writeBatch(db);
+            txDocs.slice(i, i + 500).forEach((d) => extraBatch.delete(d.ref));
+            await extraBatch.commit();
+          }
+
+          backupPeople = backupPeople.filter((p) => p.id !== person.id);
+          backupTxs = backupTxs.filter((t) => t.personId !== person.id);
+          selectedPersonId = null;
+          showAccountManagement = false;
+          showNotifications = false;
+          showBackupTable = false;
+          currentTab = "home";
+          closeModal();
+          render();
+          showStatusToast("تم حذف الشخص بنجاح");
+        } catch (e) {
+          errDiv.textContent = e.message || "تعذر حذف الشخص";
+          errDiv.classList.remove("hidden");
+          confirmBtn.disabled = false;
+          cancelBtn.disabled = false;
+        }
+      };
+
+      box.append(errDiv, confirmBtn, cancelBtn);
+      modalRoot.replaceChildren(box);
+      modalRoot.classList.remove("hidden");
+    }
+
     function render() {
       mainContent.replaceChildren();
       if (showNotifications) {
@@ -1508,6 +1642,15 @@
           c.append(top, pb);
           mainContent.appendChild(c);
         });
+
+        if (canManageAccounts(currentUser)) {
+          const delBtn = document.createElement("button");
+          delBtn.className = "btn";
+          delBtn.style.cssText = "background:var(--red);color:#fff;margin-top:8px;";
+          delBtn.textContent = "حذف الشخص";
+          delBtn.onclick = () => openDeletePersonModal(person);
+          mainContent.appendChild(delBtn);
+        }
         return;
       }
 

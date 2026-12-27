@@ -154,9 +154,8 @@ test("People & Transactions: atomic create, overpayment rejection, immutability,
 
   await assertSucceeds(batch.commit());
 
-  // Reject deleting transaction or person
+  // Reject deleting an individual transaction while its person still exists
   await assertFails(txRef.delete());
-  await assertFails(personRef.delete());
 
   // Reject modifying transaction amount
   await assertFails(txRef.update({ amount: 1000000 }));
@@ -178,6 +177,12 @@ test("People & Transactions: atomic create, overpayment rejection, immutability,
       updatedAt: now,
     })
   );
+
+  // Allow atomic batch deleting the person and their transactions
+  const deleteBatch = db.batch();
+  deleteBatch.delete(txRef);
+  deleteBatch.delete(personRef);
+  await assertSucceeds(deleteBatch.commit());
 });
 
 test("Notifications: allow create with empty readByAccountIds, allow per-user read mark, reject delete or content edit", async () => {

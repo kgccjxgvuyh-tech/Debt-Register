@@ -15,8 +15,10 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material.icons.filled.DeleteForever
 import androidx.compose.material.icons.filled.Payments
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Warning
@@ -538,3 +540,166 @@ fun ReversalDialog(
         },
     )
 }
+
+@Composable
+fun DeletePersonDialog(
+    person: Person,
+    isLoading: Boolean,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = { if (!isLoading) onDismiss() },
+        containerColor = SurfacePure,
+        shape = RoundedCornerShape(22.dp),
+        title = {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Icon(
+                    imageVector = Icons.Default.DeleteForever,
+                    contentDescription = null,
+                    tint = DebtRed,
+                    modifier = Modifier.size(28.dp),
+                )
+                Text(
+                    text = "تأكيد حذف الشخص",
+                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                    color = DebtRed,
+                )
+            }
+        },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = EmeraldMintBg,
+                    border = BorderStroke(1.dp, EmeraldPrimary.copy(alpha = 0.25f)),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Column(
+                        modifier = Modifier.padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        DeleteSummaryRow(label = "اسم الشخص", value = person.name, valueColor = TextPrimary)
+                        DeleteSummaryRow(
+                            label = "مجموع الدين",
+                            value = "${ArabicFormatters.formatPlainNumber(person.totalDebt)} دينار",
+                            valueColor = DebtRed,
+                        )
+                        DeleteSummaryRow(
+                            label = "مجموع التسديد",
+                            value = "${ArabicFormatters.formatPlainNumber(person.totalPaid)} دينار",
+                            valueColor = EmeraldDeep,
+                        )
+                        DeleteSummaryRow(
+                            label = "الباقي عليه",
+                            value = "${ArabicFormatters.formatPlainNumber(person.remaining)} دينار",
+                            valueColor = if (person.remaining > 0L) DebtRed else EmeraldDeep,
+                        )
+                    }
+                }
+
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = ReversalAmberSoft,
+                    border = BorderStroke(1.dp, ReversalAmber.copy(alpha = 0.45f)),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(
+                        text = "سيتم حذف هذا الشخص وكل عمليات الدين والتسديد الخاصة به نهائيًا ولا يمكن التراجع",
+                        style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
+                        color = TextPrimary,
+                        modifier = Modifier.padding(10.dp),
+                    )
+                }
+
+                if (person.remaining > 0L) {
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = DebtRedSoft,
+                        border = BorderStroke(1.2.dp, DebtRed),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("delete_person_balance_warning"),
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Warning,
+                                contentDescription = null,
+                                tint = DebtRed,
+                                modifier = Modifier.size(20.dp),
+                            )
+                            Text(
+                                text = "تنبيه: ما زال على هذا الشخص مبلغ باقٍ قدره ${ArabicFormatters.formatPlainNumber(person.remaining)} دينار",
+                                style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold),
+                                color = DebtRed,
+                            )
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = onConfirm,
+                enabled = !isLoading,
+                shape = RoundedCornerShape(14.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = DebtRed,
+                    contentColor = SurfacePure,
+                ),
+                modifier = Modifier
+                    .height(48.dp)
+                    .testTag("confirm_delete_person_button"),
+            ) {
+                if (isLoading) {
+                    CircularProgressIndicator(color = SurfacePure, modifier = Modifier.size(20.dp))
+                } else {
+                    Text("نعم، احذف نهائيًا", fontWeight = FontWeight.Bold)
+                }
+            }
+        },
+        dismissButton = {
+            TextButton(
+                onClick = onDismiss,
+                enabled = !isLoading,
+                modifier = Modifier
+                    .height(48.dp)
+                    .testTag("cancel_delete_person_button"),
+            ) {
+                Text("إلغاء", color = TextSecondary, fontWeight = FontWeight.Bold)
+            }
+        },
+    )
+}
+
+@Composable
+private fun DeleteSummaryRow(
+    label: String,
+    value: String,
+    valueColor: androidx.compose.ui.graphics.Color,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodySmall,
+            color = TextSecondary,
+        )
+        Text(
+            text = value,
+            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+            color = valueColor,
+        )
+    }
+}
+

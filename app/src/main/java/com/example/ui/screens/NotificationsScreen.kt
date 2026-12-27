@@ -109,7 +109,7 @@ fun notificationStyleFor(type: NotificationType): NotificationVisualStyle = when
         icon = Icons.Default.DeleteOutline,
         tint = NeutralGray,
         container = NeutralGraySoft,
-        typeLabel = "حذف عملية",
+        typeLabel = "حذف",
     )
     NotificationType.EDIT -> NotificationVisualStyle(
         icon = Icons.Default.Edit,
